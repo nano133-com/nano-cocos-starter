@@ -1,11 +1,14 @@
 // The example game: one character on a small island. A tap, a click or the space bar makes it hop.
 // It is here to show a bought look on a character: the page's line of state gives the body's colour and the hat
-// (NanoPage.onChanged), and the game says back what it shows (the "worn" line). Change or replace all of it.
+// (NanoPage.onChanged), and the game says back what it shows (the "worn" line). When the page gives a body (the
+// nano133 kit's character: the one a player has on Nanoterra), the game draws that in place of its own (NanoBody.ts).
+// Change or replace all of it.
 //
 // The scene file is empty: this script makes the camera, the light and every shape, so that the whole game can be
 // read in one file. A game made in the editor keeps its own scene and takes only read() from here.
 
 import { _decorator, Camera, Color, Component, director, Director, DirectionalLight, EventKeyboard, input, Input, KeyCode, Material, Mesh, MeshRenderer, Node, primitives, resources, screen, utils, Vec3 } from 'cc';
+import { NanoBody } from './NanoBody';
 import { NanoPage } from './NanoPage';
 
 const { ccclass } = _decorator;
@@ -37,6 +40,8 @@ export class StarterGame extends Component {
     private head!: Node;
     private hatRoot!: Node;
     private bodyPaint!: Material;
+    private ownParts: MeshRenderer[] = [];
+    private nanoBody!: NanoBody;
     private body = new Color(0x4a, 0xa8, 0xff, 255);
     private hatColor = new Color(255, 255, 255, 255);
     private hat = 'none';
@@ -80,8 +85,12 @@ export class StarterGame extends Component {
         this.part('ball', this.head, Vec3.ZERO, Vec3.ONE, new Color(0xff, 0xd9, 0xb3, 255));
         // The character looks at the camera: its face is on +z.
         for (const x of [-0.2, 0.2]) this.part('ball', this.head, new Vec3(x, 0.08, 0.45), new Vec3(0.14, 0.14, 0.14), new Color(0x22, 0x24, 0x2e, 255));
+        this.ownParts = this.character.getComponentsInChildren(MeshRenderer);
         this.hatRoot = new Node('Hat');
         this.head.addChild(this.hatRoot);
+        // The page's body, as tall as the game's own. The kit's character faces +z, as this game's does.
+        this.nanoBody = NanoBody.make(this.character, basePaint!, 2.17);
+        this.nanoBody.onShown = (shown) => this.showBody(shown);
 
         input.on(Input.EventType.TOUCH_START, this.press, this);
         input.on(Input.EventType.KEY_DOWN, this.key, this);
@@ -146,6 +155,16 @@ export class StarterGame extends Component {
         }
     }
 
+    /** The page's body shows, or the game's own does. The hat hangs on the head that shows. Only the drawing changes. */
+    private showBody(shown: boolean): void {
+        for (const part of this.ownParts) part.enabled = !shown;
+        // The page gives the middle of the kit's head, which is 0.84 wide: the hats are made for a ball of size 1.
+        this.hatRoot.setParent(shown ? this.nanoBody.head : this.head);
+        this.hatRoot.setPosition(0, 0, 0);
+        const size = shown ? 0.84 : 1;
+        this.hatRoot.setScale(size, size, size);
+    }
+
     /** One shape with its own paint. The answer is the paint, so that its colour can change later. */
     private part(shape: 'ball' | 'box' | 'post' | 'pill', parent: Node, place: Readonly<Vec3>, size: Readonly<Vec3>, color: Color): Material {
         const node = new Node(shape);
@@ -185,6 +204,7 @@ export class StarterGame extends Component {
         this.hop = Math.max(0, this.hop + this.hopSpeed * dt);
         if (this.hop <= 0) this.hopSpeed = 0;
         this.character.setPosition(0, this.hop, 0);
+        this.nanoBody.moves(0, this.hop > 0, this.hopSpeed);
         this.character.setRotationFromEuler(0, Math.sin(this.clock * 0.8) * 28, 0);
     }
 }

@@ -4,6 +4,7 @@
 //
 //   The page to the game: ONE line of state, window.nanoPage.set("body=ff8a3d hat=cap hatcolor=1c6e4f sheet=0").
 //     The newest line wins. A game script hears it at once (NanoPage.onChanged).
+//   The page may also give a body to draw (the kit's character; NanoBody.ts).
 //   The game to the page: a line too, a name and then words of key=value, as "worn body=ff8a3d hat=cap sheet=0".
 //     Each one arrives in the page as a 'nano-game' window event (NanoPage.tell).
 //
@@ -17,7 +18,32 @@ import { Color } from 'cc';
 type Heard = (line: string) => void;
 
 /** The page's side of the game, as the kit looks for it on `window`. */
-type PageHooks = { set: (state: unknown) => void };
+type PageHooks = {
+    set: (state: unknown) => void;
+    bodyLimit: number;
+    poseLimit: number;
+    body: (bytes: unknown) => boolean;
+    pose: (numbers: unknown) => void;
+    motion: () => number[];
+};
+
+/** The most bytes of a body, and the most numbers of a pose: 96 bones and 4 frames, 12 numbers each, after the count. */
+const BODY_LIMIT = 4 * 1024 * 1024;
+const POSE_LIMIT = 1 + 100 * 12;
+
+/**
+ * The body from the page: the kit's character ("@nano133/nanoterra/engine/body" says how). The page gives the shapes
+ * once (`bytes`; none: the game shows its own body again) and the pose each frame; the game gives its motion.
+ * NanoBody.ts reads this. A body is a drawing and nothing more.
+ */
+export const bodyState = {
+    bytes: new Uint8Array(0),
+    version: 0,
+    pose: new Float32Array(POSE_LIMIT),
+    poseCount: 0,
+    /** The speed over the ground in the body's own metres a second, in the air (1) or not, the speed upward. */
+    motion: [0, 0, 0],
+};
 
 /** Printable ASCII, 255 characters at most: the kit's limits for a line of state (STATE_LIMIT). */
 const STATE_LIMIT = 255;
@@ -39,6 +65,20 @@ function start(): void {
             line = next;
             for (const heard of listeners.slice()) heard(line);
         },
+        bodyLimit: BODY_LIMIT,
+        poseLimit: POSE_LIMIT,
+        body(bytes: unknown) {
+            if (!(bytes instanceof Uint8Array) || bytes.length > BODY_LIMIT) return false;
+            bodyState.bytes = bytes.slice();
+            bodyState.version++;
+            return true;
+        },
+        pose(numbers: unknown) {
+            if (!(numbers instanceof Float32Array) || numbers.length > POSE_LIMIT) return;
+            bodyState.pose.set(numbers);
+            bodyState.poseCount = numbers.length;
+        },
+        motion: () => bodyState.motion,
     };
     (window as unknown as { nanoPage: PageHooks }).nanoPage = hooks;
     window.dispatchEvent(new Event('nano-page'));
