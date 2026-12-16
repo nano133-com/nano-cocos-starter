@@ -143,6 +143,9 @@ export class NanoBody extends Component {
         this.reach = unit * 1.25;
         this.mesh?.destroy();
         this.mesh = utils.MeshUtils.createDynamicMesh(0, this.geometry(unit), undefined, { maxSubMeshes: 1, maxSubMeshVertices: n, maxSubMeshIndices: 0 });
+        // The renderer is on before it gets the mesh: a mesh given to a renderer that is off made no model, and the
+        // first body did not show.
+        this.drawn.enabled = true;
         this.drawn.mesh = this.mesh;
         this.drawn.setSharedMaterial(this.paint, 0);
         const scale = this.height / unit;
