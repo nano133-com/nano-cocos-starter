@@ -1,0 +1,96 @@
+// The game's half of the bridge between a Cocos Creator web game and its page.
+//
+// The page's half is the nano133 kit's: "@nano133/nanoterra/engine". One line each way, never a command:
+//
+//   The page to the game: ONE line of state, window.nanoPage.set("body=ff8a3d hat=cap hatcolor=1c6e4f sheet=0").
+//     The newest line wins. A game script hears it at once (NanoPage.onChanged).
+//   The game to the page: a line too, a name and then words of key=value, as "worn body=ff8a3d hat=cap sheet=0".
+//     Each one arrives in the page as a 'nano-game' window event (NanoPage.tell).
+//
+// A Cocos Creator game script is TypeScript in the same page, so this file needs no second language. The kit still
+// stays out of the game: the page runs the shop, the sign-in and the pay sheet, and the game holds no key. A player
+// can type any line into the browser's console, so no word may change a rule, a score or a speed, and no line alone
+// may give a sale or a prize.
+
+import { Color } from 'cc';
+
+type Heard = (line: string) => void;
+
+/** The page's side of the game, as the kit looks for it on `window`. */
+type PageHooks = { set: (state: unknown) => void };
+
+/** Printable ASCII, 255 characters at most: the kit's limits for a line of state (STATE_LIMIT). */
+const STATE_LIMIT = 255;
+/** The most characters of a line that the game tells the page (the kit's TOLD_LIMIT). */
+const TOLD_LIMIT = 200;
+
+let line = '';
+const listeners: Heard[] = [];
+let started = false;
+
+/** Puts window.nanoPage on the page and says so ('nano-page'): the kit's tellGame() waits for this event. */
+function start(): void {
+    if (started || typeof window === 'undefined') return;
+    started = true;
+    const hooks: PageHooks = {
+        set(state: unknown) {
+            const next = String(state).slice(0, STATE_LIMIT).replace(/[^\x20-\x7e]/g, '?');
+            if (next === line) return;
+            line = next;
+            for (const heard of listeners.slice()) heard(line);
+        },
+    };
+    (window as unknown as { nanoPage: PageHooks }).nanoPage = hooks;
+    window.dispatchEvent(new Event('nano-page'));
+}
+
+export const NanoPage = {
+    /** The newest line of the page ("" before the page said one). */
+    get line(): string {
+        return line;
+    },
+
+    /** Calls `heard` each time the page's line changes. The answer stops the listening. */
+    onChanged(heard: Heard): () => void {
+        start();
+        listeners.push(heard);
+        return () => {
+            const at = listeners.indexOf(heard);
+            if (at >= 0) listeners.splice(at, 1);
+        };
+    },
+
+    /** Tells the page one line: a name, then words of key=value. */
+    tell(told: string): void {
+        if (typeof window === 'undefined') return;
+        window.dispatchEvent(new CustomEvent('nano-game', { detail: told.slice(0, TOLD_LIMIT) }));
+    },
+
+    /** The word of a key in a line: word("body=ff8a3d hat=cap", "hat") is "cap". None: "". */
+    word(from: string, key: string): string {
+        for (const part of from.split(' ')) {
+            if (part.startsWith(key + '=')) return part.slice(key.length + 1);
+        }
+        return '';
+    },
+
+    /** True only for a word that is exactly "1", as "sheet=1". */
+    flag(from: string, key: string): boolean {
+        return NanoPage.word(from, key) === '1';
+    },
+
+    /** A word that is a colour of six hex digits, as "body=ff8a3d". Anything else: null. */
+    color(from: string, key: string): Color | null {
+        const hex = NanoPage.word(from, key);
+        if (!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+        const n = parseInt(hex, 16);
+        return new Color((n >> 16) & 255, (n >> 8) & 255, n & 255, 255);
+    },
+
+    /** A colour as six hex digits in lower case with no "#". */
+    hex(c: Color): string {
+        return ((1 << 24) | (c.r << 16) | (c.g << 8) | c.b).toString(16).slice(1);
+    },
+};
+
+start();

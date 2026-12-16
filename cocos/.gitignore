@@ -1,0 +1,9 @@
+# Cocos Creator's own work folders: the editor makes them again.
+library/
+temp/
+local/
+build/
+profiles/
+native/
+node_modules/
+.DS_Store

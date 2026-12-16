@@ -1,0 +1,11 @@
+{
+  "platform": "web-mobile",
+  "outputName": "web-mobile",
+  "debug": false,
+  "sourceMaps": false,
+  "md5Cache": false,
+  "polyfills": {
+    "asyncFunctions": false,
+    "coreJs": false
+  }
+}
