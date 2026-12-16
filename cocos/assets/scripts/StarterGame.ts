@@ -5,7 +5,7 @@
 // The scene file is empty: this script makes the camera, the light and every shape, so that the whole game can be
 // read in one file. A game made in the editor keeps its own scene and takes only read() from here.
 
-import { _decorator, Camera, Color, Component, director, Director, DirectionalLight, EventKeyboard, input, Input, KeyCode, Material, Mesh, MeshRenderer, Node, primitives, resources, utils, Vec3 } from 'cc';
+import { _decorator, Camera, Color, Component, director, Director, DirectionalLight, EventKeyboard, input, Input, KeyCode, Material, Mesh, MeshRenderer, Node, primitives, resources, screen, utils, Vec3 } from 'cc';
 import { NanoPage } from './NanoPage';
 
 const { ccclass } = _decorator;
@@ -46,6 +46,8 @@ export class StarterGame extends Component {
     private wantsHop = false;
     private clock = 0;
     private stop: (() => void) | null = null;
+    private camera!: Camera;
+    private aspect = 0;
 
     onLoad(): void {
         const scene = this.node.scene;
@@ -54,7 +56,7 @@ export class StarterGame extends Component {
         scene.addChild(cameraNode);
         cameraNode.setPosition(0, 2.0, 6.2);
         cameraNode.lookAt(new Vec3(0, 1.25, 0));
-        const camera = cameraNode.addComponent(Camera);
+        const camera = (this.camera = cameraNode.addComponent(Camera));
         camera.fov = 45;
         camera.near = 0.1;
         camera.far = 100;
@@ -159,7 +161,18 @@ export class StarterGame extends Component {
         return paint;
     }
 
+    /** On an upright phone the view is narrow: the camera opens wider, so that the island still fits across the screen. */
+    private fitCamera(): void {
+        const size = screen.windowSize;
+        const aspect = size.width / Math.max(1, size.height);
+        if (aspect === this.aspect) return;
+        this.aspect = aspect;
+        const across = Math.tan((30 * Math.PI) / 180) / aspect;
+        this.camera.fov = Math.max(45, Math.min(80, (2 * Math.atan(across) * 180) / Math.PI));
+    }
+
     update(dt: number): void {
+        this.fitCamera();
         // The game waits while a sheet of the page is open. It still hears the page, so "sheet=0" starts it again.
         if (this.sheet) {
             this.wantsHop = false;
