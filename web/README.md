@@ -22,15 +22,23 @@ the browser
   GET /admin            -> the Worker: the admin's page, a small page of its own with its own policy
   GET /admin/*          -> Cloudflare's static files (the admin's script and stylesheet), no Worker
   /api/admin/*          -> the Worker: the kit's admin, behind the kit's guard
-  /api/admin-signin/*   -> the Worker: the kit's admin sign-in (the owner's wallet)
+  /api/admin-signin/*   -> the Worker: the kit's admin sign-in (the owner's wallet, passkey or Nanoterra account)
   /nanoterra/*          -> the Worker: the kit's Sign in from Nanoterra
   GET /nano-game.json   -> the Worker: the listing file that Nanoterra's "Launch my game" reads
 
 the page
   the engine's canvas   (Cocos Creator: JavaScript and WebGL)
   the kit's sheets      (the Looks sheet, the pay sheet, the sign-in sheet: over the canvas)
-  the bridge            one line each way (the page's half is the kit's; the game's half is ../cocos/assets/scripts/NanoPage.ts)
+  the bridge            one line each way (the page's half is the kit's; the game's half is NanoPage.ts in the Cocos Creator project's scripts)
 ```
+
+**Where the Cocos Creator project is.** This folder works in two layouts, and it finds the project itself
+(`scripts/cocos-project.mjs`). In a game of your own, this folder is inside the Cocos Creator project, beside
+`assets`: the project is the folder above (`..`), when that folder holds `assets` and `settings`. In the starter,
+this folder is beside the project, which is the folder `cocos`: the project is `../cocos`. Below, `<project>` is that
+folder. The project's own `tsconfig.json` is the editor's, not this folder's: `vite.config.ts`,
+`vite.admin.config.ts` and `vitest.config.ts` each name this folder's own file (`tsconfig`), so that no build and no
+test here reads the project's.
 
 **Where the build is.** `npm run game` copies the engine's `web-mobile` build into `public/game`, and this folder's
 build copies it to `dist/client/game`. So the game is part of the site's static files: no bucket. One static file of
@@ -43,7 +51,7 @@ the files at `/`, `/index.js`, `/src/...`, `/cocos-js/...` and `/assets/...` its
 
 - The page gets the shop and a nonce as it goes out (the next paragraph).
 - Every file gets its type from the Worker's own list, and `Cache-Control: no-cache`. The build's file names have no
-  hash in them (`"md5Cache": false` in `../cocos/build-web.json`), so a new build must reach a player at once. The
+  hash in them (`"md5Cache": false` in `<project>/build-web.json`), so a new build must reach a player at once. The
   browser asks each time, and the file's `ETag` makes that a short answer.
 
 **Why the page is not in this folder's build.** The game's page is the engine's own `index.html`, a file of the
@@ -54,8 +62,8 @@ a new shop needs no new game build, and a new game build needs no change here.
 
 **The headers.** The page needs no cross-origin isolation. The security policy (`src/shared/security.ts`) has no
 `'unsafe-inline'` and no `'unsafe-eval'`. The engine runs under it because of two settings of the game's project:
-`SUPPORT_JIT` off in `../cocos/settings/v2/packages/engine.json`, and the polyfills off in
-`../cocos/build-web.json`. With either one on, the engine makes functions from text and the page stops with an
+`SUPPORT_JIT` off in `<project>/settings/v2/packages/engine.json`, and the polyfills off in
+`<project>/build-web.json`. With either one on, the engine makes functions from text and the page stops with an
 `EvalError`. The policy has `'wasm-unsafe-eval'` for scripts: the starter's build has no WebAssembly, but a game that
 turns on the engine's physics or Spine gets some.
 
@@ -63,10 +71,10 @@ turns on the engine's physics or Spine gets some.
 
 ```sh
 npm install
-npm run game        # copies ../cocos/build/web-mobile (the engine's web build) into public/game: a second
-npm run up          # starts the game's server and keeps it running: it prints the address (usually http://127.0.0.1:8787)
+npm run game        # copies <project>/build/web-mobile (the engine's web build) into public/game: a second
+npm run up          # starts the game's server and keeps it running: it prints the address (usually http://127.0.0.1:8787; on a Mac http://localhost:8787)
 npm run down        # stops it
-npm run check       # the type checks, the tests and the build: run it before every commit (under a minute)
+npm run check       # the type checks, the tests and the build: run it before every commit (under a minute on a fast computer; 3 to 4 minutes on our Windows build computer)
 ```
 
 On Windows the server listens on `127.0.0.1` only (IPv4), so a program that forwards a port to it must name
@@ -82,14 +90,17 @@ alone still works: it runs in the window, and it ends with it.
 the files of `dist/client`, which only a build writes. A second server of one game gets the next port (8788) and
 shares the local database with the first: keep one.
 
-`../cocos/build/web-mobile` is the folder that the Cocos Creator build makes (the top README has the command).
-`npm run game -- --from <folder>` takes a build from another folder, for example one copied from a build computer.
+`npm run game` takes the folder that the Cocos Creator build makes (`build.ps1`; the top README has the command):
+`../build/web-mobile` in a game of your own (this folder inside the Cocos Creator project), and
+`../cocos/build/web-mobile` in the starter. It prints the folder that it took, after the number of files and their
+size: `22 files, 2.8 MB, from ../cocos/build/web-mobile in public/game`. `npm run game -- --from <folder>` takes a
+build from another folder, for example one copied from a build computer.
 The folder must have `index.html` at its top and `cocos-js` beside it; the engine's `web-desktop` build has the same
 layout. The build is not in git: it is a build result, and it holds Cocos Creator's engine. `npm run build` is two
 builds: the shop's (`vite.config.ts`), then the admin's (`vite.admin.config.ts`) into the same folder. Neither one is
 the engine's build.
 
-The tests need no engine build, no network and no wallet. They do read the game's scripts in `../cocos/assets`.
+The tests need no engine build, no network and no wallet. They do read the game's scripts in `<project>/assets`.
 
 ### Try a look on this computer
 
@@ -126,11 +137,18 @@ Nanoterra character is not in this line: the page gives that body to the game by
   show from then on.
 - `<html data-game-worn>`: the newest `worn` line that the game told the page, as JSON. It proves what the character
   shows.
-- `<html data-game-body>`: the newest `body` line, as JSON. `ok` is 1 when the game took the page's body (the
-  Nanoterra character) and draws it.
+- `<html data-game-body>`: the newest `body` line, as JSON (`{"ok":1,"toon":10596,"ink":0,"bones":28}`). `ok` is 1
+  when the game took the page's body (the Nanoterra character). It is the same for every body, and it does not
+  prove that the body is on the screen: a picture tells which one shows. With `character: "own"` it is not there.
 - The page's own keys are in `#shop-ui`, with the class `shop-key`. The kit's sheets have the kit's own classes
-  (`n133s-...`): read them from the page, they are not this folder's.
+  (`n133s-...`): read them from the page, they are not this folder's. In the kit's 0.28: a look's key (Wear or Buy)
+  is `.n133s-look:nth-child(n) .n133s-btn`, the offer's second Buy is `.n133s-offer-key`, and a sheet's close key
+  is `.n133s-close` (the page has one for each sheet: take the one that shows).
 - Wait for `data-game-there` before a click on "Shop". A click before the first frame finds no key.
+- A key of the keyboard reaches the game only while the engine's canvas (`#GameCanvas`) has the focus. The starter's
+  game takes the focus at its start and after a sheet closes; a game that does not needs a click on the canvas
+  first (the top `AGENTS.md`, "Before you say that it works").
+- A headless Chrome draws the game with WebGL 2. On a Mac, `--use-angle=metal --enable-gpu` gives it the real GPU.
 - In test mode, `#record=<number>,<number>` in the address shows the Nanoterra character of that packed record
   (`recordFromAddress` in `src/client/main.ts`). It can name a body and nothing else.
 - We drove a headless Chrome 159 with touch at four sizes: 390 × 844, 844 × 390, 820 × 1180 and 1280 × 800. The game
@@ -140,7 +158,8 @@ Nanoterra character is not in this line: the page gives that body to the game by
 ### What a player clicks
 
 The Shop key opens the looks, each with its price. Buy on a look shows that look's offer, with a second Buy key. The
-second Buy makes the order and shows the pay screen: in test mode it says "TEST MODE: DO NOT PAY" and has no address.
+second Buy makes the order and shows the pay screen: in test mode it says "TEST MODE: DO NOT PAY" and has no address
+(where the QR code would be, there is a grey blur with the stamp over it).
 A player who is not signed in sees the offer after the first Buy, and the sign-in choices after the second. The
 stamp's words are on two lines in the page's text ("TEST MODE:", then "DO NOT PAY"). The key at the top right shows
 the signed-in player's own address: the pay screen itself has none. The local server reads the XNO price from the
@@ -189,7 +208,9 @@ non-interactive context"): no for the `create`, and yes for the tables question 
 in the output, and check after the `create` that `wrangler.jsonc` has no new lines.
 
 Then put your own names in two places: `name` and the database's name and id in `wrangler.jsonc`; the game's words
-in `src/shared/game.ts` (its name, one line, the creator's name). The two pictures of the listing
+in `src/shared/game.ts` (its name, one line, the creator's name). The game's own domain goes in the three texts of
+`src/shared/scheme.ts`, once, before your first passkey (then `npm test` prints the two vectors for
+`test/scheme.test.ts`). The two pictures of the listing
 (`public/art/wide.jpg` and `tall.jpg`) are the starter's own game: make your game's own before you send the game to
 Nanoterra. The rule, which `test/listing.test.ts` checks: a JPEG under 1 MB each, the wide one 960 x 540 or more, the
 tall one 540 x 720 or more. 1600 x 900 and 900 x 1600 are good sizes. To take them from the game: a browser window of
@@ -243,7 +264,7 @@ rules on this game's tables (`test/kit.test.ts`).
 `looks.json` holds them: an `id`, a `name`, a price in US dollars (`priceUsd`) and a `change` (a `body` colour, an
 optional `hat` and `hatColor`). One look must be free. The page sends the worn look to the game as one line
 (`stateLine` in `src/shared/looks.ts`: the kit's words), and the game paints the body and builds the hat (in the
-starter: `../cocos/assets/scripts/StarterGame.ts`, `read` and `buildHat`).
+starter: `cocos/assets/scripts/StarterGame.ts`, `read` and `buildHat`).
 
 A hat is one of the kit's four words: `cap`, `beanie`, `crown`, `tophat`. The list is the kit's
 (`@nano133/nanoterra/looks`), and a game cannot add a word to it. The game's script decides what shape each word
@@ -253,7 +274,7 @@ builds, so the shape is the game's own; a new shape needs a new Cocos Creator bu
 **Which body shows.** `GAME.character` in `src/shared/game.ts` is `"nanoterra"`: the body is the kit's character,
 the one that a player has on Nanoterra, or the kit's first body for everyone else. The page builds it
 (`src/client/body.ts`: three.js and the kit's character load after the game is on the page, not with the first
-screen) and the game draws it (`../cocos/assets/scripts/NanoBody.ts`). A look paints its shirt and gives it a hat.
+screen) and the game draws it (`NanoBody.ts` in the project's scripts). A look paints its shirt and gives it a hat.
 With `"own"` the page gives no body: the game shows its own, and a look gives it a colour and a hat.
 
 A look changes how the character looks, and nothing else.
@@ -261,10 +282,18 @@ A look changes how the character looks, and nothing else.
 ## The admin (`/admin`)
 
 A private page for the owner: the money, the looks, the sales, the players and the settings. It is the
-kit's admin, used as it is. Only the wallet of `RECEIVE_ADDRESS` opens it (Berry Wallet or Nautilus), for one day. It
+kit's admin, used as it is. The wallet of `RECEIVE_ADDRESS` opens it (Berry Wallet or Nautilus), for one day. It
 works on the live address only: a wallet app on a phone cannot reach `localhost`. We did not sign in to the admin of
-this starter with a real wallet: its code is the kit's, and `test/admin.test.ts` runs the kit's rules on this Worker.
+this starter with a real wallet, a passkey or a Nanoterra account: its code is the kit's, and `test/admin.test.ts`
+runs the kit's rules on this Worker.
 
+- **Two more ways in, after the wallet.** A passkey: the owner signs in with the wallet once, then Settings,
+  "Passkeys", "Add a passkey" (set the game's own domain in `src/shared/scheme.ts` first: "Put it online"). It
+  belongs to one address for good, so the owner adds a new one when the game moves to its own domain. "Continue with
+  Nanoterra": the person who is signed in at nanoterra.party with a passkey as this game's creator, when
+  `RECEIVE_ADDRESS` is that account's address or a wallet linked to it. It shows when the game has
+  `NANOTERRA_CLIENT_ID` and `NANOTERRA_SECRET`, and it trusts Nanoterra with `/admin`, never with the money. An owner
+  who does not want it takes the `nanoterra` line out of `adminSigninOf` (`src/worker/admin.ts`).
 - The Worker answers `/admin` itself, with a policy that allows this site's own files, the kit's person check
   (Cloudflare Turnstile, named in the policy when it is off too) and nothing that the engine's page needs. The engine's
   page and its policy are not changed by it.
@@ -287,7 +316,7 @@ The five tabs, for a helper who cannot sign in on this computer:
 |---|---|
 | Home | The setup steps (each "Done" or with "How to fix") until the game can sell; then the money, one To do, the latest sales and the best sellers |
 | Looks | Each look as a tile with its name, its price and its colour, a sheet to change it, and the Draft bar. No Rounds: this game sells no rounds |
-| Sales | "Send back" (each with "I sent it"), each sale, the key "Check payments", and "Payment with no sale" |
+| Sales | "Send back" (each with "I sent it"), each sale, the key "Check payments", and "Payment with no sale" with its key "Check the address" |
 | Players | The looks that each player owns, with a search, filters and Copy |
 | Settings | "Sometimes": the admin's sign-ins and Theme. "Set once": Game switches and Game details (the address, the nodes, the price) |
 
@@ -301,8 +330,8 @@ Good to know on this computer:
 - A clean load of `/admin` prints two errors in the browser's console: 401 for `/api/admin/summary` (the guard at
   work) and 404 for `/favicon.ico`. Neither is a fault.
 - A timed job (`crons`, when you set one) does not run under `npm run dev`. It runs online.
-- Passkeys are off. The kit's SQL file makes two passkey tables all the same, and the admin's build holds a small
-  passkey file that the page does not load. Both are the kit's. Leave them.
+- The owner's passkeys use the scheme of `src/shared/scheme.ts`, which is frozen after its first use (put your own
+  domain in it first). The players have no passkey yet.
 - Both builds print an `[EVAL]` warning for `nanocurrency-web`. It is that package's own, and it did no harm.
 - If the game's page answers 404, `public/game` is empty or the server ran through a build: `npm run game`, then
   `npm run up`.
@@ -317,15 +346,17 @@ Good to know on this computer:
 | `test/admin.test.ts` | The kit's admin rules on this Worker: its conformance suite, its sign-in chain contract and its store contract. |
 | `test/nanoterra.test.ts` | The kit's rules of Sign in from Nanoterra on this Worker, and that `/api/me` gives the player's character. |
 | `test/listing.test.ts` | The listing file (`/nano-game.json`) by Nanoterra's rules, its two pictures, and that a real address keeps test mode. |
+| `test/scheme.test.ts` | The passkey scheme is the one of the first day: two fixed vectors. |
 
-`npm test` runs them: 223 tests. Never weaken a test to make it pass. The kit's suites are the kit's rules about
+`npm test` runs them: 226 tests. Never weaken a test to make it pass. The kit's suites are the kit's rules about
 money and sign-in.
 
 **The tests name no game.** They take the game's name from `src/shared/game.ts`, the looks from `looks.json`, and the
-game's scripts from every `.ts` file under `../cocos/assets`. A game that copied this folder changes no test. What
-`test/page.test.ts` asks of those scripts: the four words of the page's line and the four hat words, each in single
-quotes (`'body'`, `'cap'`); the line `worn body=… hat=… hatcolor=… sheet=…` that the game says back, as one template;
-and the three names of the bridge (`nanoPage`, `'nano-game'`, `'nano-page'`).
+game's scripts from every `.ts` file under `<project>/assets`. A game that copied this folder changes no test. What
+`test/page.test.ts` asks of those scripts: the four words of the page's line and the four hat words, each between
+quotation marks (`'body'`, `'cap'`); the pieces of the line `worn body=… hat=… hatcolor=… sheet=…` that the game says
+back, as a template string or as texts joined with `+`; and the three names of the bridge (`nanoPage`, `'nano-game'`,
+`'nano-page'`). The top `AGENTS.md`, "In a game of your own", has the exact pieces.
 
 ## Sign in from Nanoterra
 
@@ -339,4 +370,5 @@ rules for it (`test/nanoterra.test.ts`).
 
 ## Not here
 
-The Nanoterra friends window and emotes, passkeys, plays that cost money, and the try-on stage of the kit's shop.
+The Nanoterra friends window and emotes, passkeys for the players, plays that cost money, and the try-on stage of the
+kit's shop.

@@ -7,7 +7,7 @@
 // The scene file is empty: this script makes the camera, the light and every shape, so that the whole game can be
 // read in one file. A game made in the editor keeps its own scene and takes only read() from here.
 
-import { _decorator, Camera, Color, Component, director, Director, DirectionalLight, EventKeyboard, input, Input, KeyCode, Material, Mesh, MeshRenderer, Node, primitives, resources, screen, utils, Vec3 } from 'cc';
+import { _decorator, Camera, Color, Component, director, Director, DirectionalLight, EventKeyboard, game, input, Input, KeyCode, Material, Mesh, MeshRenderer, Node, primitives, resources, screen, utils, Vec3 } from 'cc';
 import { NanoBody } from './NanoBody';
 import { NanoPage } from './NanoPage';
 
@@ -96,6 +96,8 @@ export class StarterGame extends Component {
         input.on(Input.EventType.KEY_DOWN, this.key, this);
         this.stop = NanoPage.onChanged((line) => this.read(line));
         this.read(NanoPage.line);
+        // The engine hears a key only while its canvas has the focus, and a page gives it none at the start.
+        game.canvas?.focus();
     }
 
     onDestroy(): void {
@@ -119,7 +121,11 @@ export class StarterGame extends Component {
         const word = NanoPage.word(line, 'hat');
         if (word === 'none' || HATS.indexOf(word) >= 0) this.hat = word;
         this.hatColor = NanoPage.color(line, 'hatcolor') ?? new Color(255, 255, 255, 255);
-        this.sheet = NanoPage.flag(line, 'sheet');
+        const sheet = NanoPage.flag(line, 'sheet');
+        // A sheet of the page took the focus. When it closes, the page gives the focus to its own key, after this
+        // call: so the canvas takes it a moment later, and the space bar hops again.
+        if (this.sheet && !sheet) setTimeout(() => game.canvas?.focus(), 0);
+        this.sheet = sheet;
 
         this.bodyPaint.setProperty('mainColor', this.body);
         this.buildHat();

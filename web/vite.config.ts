@@ -30,6 +30,10 @@ function nanoterraKitCss(): Plugin {
 // The build has no page of its own: the page is the engine build's, and the Worker adds /shop/shop.css and /shop/shop.js
 // to it (src/worker/game.ts). So the two files keep one name each.
 export default defineConfig({
+  // This folder's own TypeScript settings, by name. Without the name, the build looks for the nearest tsconfig.json that
+  // lists a file, and for a file that this folder's tsconfig.json does not list it goes to the folder above. In a game of
+  // your own that folder is the Cocos Creator project, whose tsconfig.json is the editor's (it extends a file in temp).
+  tsconfig: "tsconfig.client.json",
   plugins: [securityHeadersFile(), nanoterraKitCss()],
   build: {
     outDir: "dist/client",

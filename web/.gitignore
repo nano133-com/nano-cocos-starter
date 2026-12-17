@@ -15,8 +15,8 @@ dist/
 *.log
 .DS_Store
 
-# The Unity web build: a build result (npm run game copies it here)
-public/unity/
+# The Cocos Creator web build: a build result (npm run game copies it here)
+public/game/
 
 # The owner's own deploy settings for a proof (never the starter's)
 wrangler.proof.jsonc

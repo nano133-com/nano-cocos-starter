@@ -13,6 +13,6 @@ export type { Body, BodyLook };
 /**
  * Starts the body. Null when this game build takes none: the game keeps its own body. `window.nanoPage` must be there
  * (the 'nano-page' event). The head's frame is the middle of the head (the game's hats are made round it), and the
- * game's one material draws no ink line. Add `frames: ["hand"]` for a thing in the hand (NanoBody.Hand).
+ * game's one material draws no ink line. Add `frames: ["hand"]` for a thing in the hand (`hand` of NanoBody.ts).
  */
 export const startBody = (first: BodyLook): Body | null => startKitBody(first, { head: { lift: 0 }, ink: false });

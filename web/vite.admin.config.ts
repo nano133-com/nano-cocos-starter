@@ -5,6 +5,8 @@ import { defineConfig } from "vite";
 // alone makes: nothing of the admin is ever loaded by a player. The page that loads these two files is the Worker's answer at
 // /admin (src/worker/admin-page.ts), so each keeps one name.
 export default defineConfig({
+  // This folder's own TypeScript settings, by name (vite.config.ts says why).
+  tsconfig: "tsconfig.client.json",
   // The shop's build copied public/ already.
   publicDir: false,
   build: {

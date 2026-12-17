@@ -7,3 +7,7 @@ profiles/
 native/
 node_modules/
 .DS_Store
+# What build.ps1 writes beside the project.
+build.log
+build.out
+build.err

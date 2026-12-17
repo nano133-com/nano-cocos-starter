@@ -1,7 +1,10 @@
 // Copies a Cocos Creator web build into the site's files (public/game), where the Worker serves it from.
 //
-//   npm run game                       # from ../cocos/build/web-mobile
+//   npm run game                       # from the Cocos Creator project's build/web-mobile
 //   npm run game -- --from <folder>    # from another folder
+//
+// The Cocos Creator project is the folder above this one when that folder holds assets and settings (a game of your
+// own, with web inside the project), and ../cocos when it does not (the starter): cocos-project.mjs.
 //
 // The folder is the one that the engine's "web-mobile" (or "web-desktop") build writes: index.html at its top, and
 // cocos-js/ beside it. Run `npm run build` (or `npm run up`, or `npm run deploy`) after it: the build copies public/
@@ -9,13 +12,14 @@
 
 import { cp, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { cocosProject } from "./cocos-project.mjs";
 
 const at = process.argv.indexOf("--from");
-const from = at > 0 && process.argv[at + 1] ? process.argv[at + 1] : "../cocos/build/web-mobile";
+const from = at > 0 && process.argv[at + 1] ? process.argv[at + 1] : `${cocosProject()}/build/web-mobile`;
 const to = "public/game";
 
 await stat(join(from, "index.html")).catch(() => {
-  throw new Error(`${from} has no index.html: give the folder of the engine's web build with --from`);
+  throw new Error(`${from} has no index.html: make the Cocos Creator build first (build.ps1), or give the folder of the engine's web build with --from`);
 });
 await stat(join(from, "cocos-js")).catch(() => {
   throw new Error(`${from} has no cocos-js folder: it is not a Cocos Creator web build`);
@@ -38,4 +42,4 @@ await cp(from, to, {
     return true;
   },
 });
-console.log(`${count} files, ${(bytes / 1e6).toFixed(1)} MB, in ${to}`);
+console.log(`${count} files, ${(bytes / 1e6).toFixed(1)} MB, from ${from} in ${to}`);

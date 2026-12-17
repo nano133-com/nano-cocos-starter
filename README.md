@@ -47,7 +47,10 @@ shop, the sign-in and the pay sheet, and the game holds no key.
 | `cocos/settings/v2/packages/engine.json` | The engine's modules (only the ones that the game uses) and `SUPPORT_JIT` off, which the page's security policy needs (see `LEARNED.md`) | Set the same flag in your project; choose your own modules |
 | `cocos/build-web.json` | The settings of the web build from the command line | Copy it |
 | `cocos/assets/scripts/StarterGame.ts` | The example game: a character on a small island. Tap to hop. | Read how it uses the bridge. Do not copy it. |
-| `web/` | The Cloudflare Worker, and the kit's shop over the game's page | Copy the folder; set its names |
+| `cocos/build.ps1` | The web build from the command line, and a check of the scripts with no build (`-Check`) | Copy it |
+| `web/` | The Cloudflare Worker, and the kit's shop over the game's page | Copy the folder into your project, beside `assets`; set its names |
+
+For a game that exists already, [`AGENTS.md`](AGENTS.md) has the whole list: "In a game of your own".
 
 The scene file (`cocos/assets/scene/main.scene`) is empty. `StarterGame.ts` adds itself after the first scene
 starts, and it makes the camera, the light and every shape in code, so that the whole game can be read in one file.
@@ -81,7 +84,9 @@ Two rules keep this safe:
 2. **A line is short, plain text.** 255 characters to the game, 200 to the page, ASCII words with `key=value`. No
    JSON, no code, and nothing from a player's hand goes into it.
 
-The game stops its own clock while the line says `sheet=1`: a player who reads the shop loses nothing.
+The game stops its own clock while the line says `sheet=1`: a player who reads the shop loses nothing. The engine
+hears a key only while its canvas has the focus, so the game takes the focus at its start and after a sheet closes
+(`StarterGame.ts`; `AGENTS.md`, "Before you say that it works").
 
 **The player's character.** `GAME.character` in `web/src/shared/game.ts` is `"nanoterra"`: the player's body is the
 kit's character, the one that a player has on Nanoterra. The kit builds it in the page (`@nano133/nanoterra/engine/body`)
@@ -98,26 +103,69 @@ game's half is `NanoPage.ts` alone, and the Cocos project has no npm package.
 On a computer with Cocos Creator 3.8.8 (Windows; no editor window and no Cocos account are needed):
 
 ```bat
-powershell -ExecutionPolicy Bypass -File <this folder>\cocos\build.ps1 -Creator <the editor's folder>\CocosCreator.exe -Project <this folder>\cocos
+powershell -ExecutionPolicy Bypass -File "<this folder>\cocos\build.ps1" -Creator "<the editor's folder>\CocosCreator.exe" -Project "<this folder>\cocos"
 ```
 
 `cocos/build.ps1` starts the editor with no window (`CocosCreator.exe --project … --build "configPath=…\build-web.json"`),
-waits, and prints `WEBBUILD result=Succeeded exit=36 seconds=25`. Its own exit code is 0 for a good build and 1 for a
-failed one. Use paths with no space in them.
+waits, and prints one line: `WEBBUILD result=Succeeded exit=36 seconds=25`. Its own exit code is 0 for a good build
+and 1 for a failed one. A path may have a space in it: keep the quotation marks.
 
 **The editor itself ends a good build with exit code 36, not 0.** 32 means bad parameters, and 34 means a build
-error. The script reads that for you. A build took 24 seconds, and 66 seconds after a change to an engine setting. The build is in `cocos/build/web-mobile`: 2.8 MB in
-22 files. The engine is one file, `cocos-js/cc.js`, of 1.27 MB.
+error. The script reads that for you. The build is in `cocos/build/web-mobile`: 2.8 MB in 22 files. The engine is one
+file, `cocos-js/cc.js`, of 1.27 MB.
 
-On macOS the program is `/Applications/Cocos/Creator/3.8.8/CocosCreator.app/Contents/MacOS/CocosCreator`, with the
-same two parameters. We did not run the build on macOS.
+Good to know about the build:
+
+- **How long it takes**, on our build computer. The starter's game: 25 seconds; 43 seconds the first time in a new
+  folder (the editor imports the project first); 66 seconds after a change to an engine setting. A game made in the
+  editor, with every module of the engine (the editor's template `hello-3d-world`): 124 seconds the first time, 105
+  seconds after a change to an engine setting, 25 seconds with no change.
+- **Where `CocosCreator.exe` is.** Our build computer has the editor as an unpacked folder, with no Cocos Dashboard.
+  So we cannot name the folder that Cocos Dashboard installs an editor in, and Cocos's manual does not name it. Find
+  the program by search, in PowerShell:
+  `Get-ChildItem C:\ -Recurse -Filter CocosCreator.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName`
+  (2.6 seconds on the one folder that we gave it; a whole drive takes longer). The version of a program that it
+  finds: `(Get-Item "<its path>").VersionInfo.ProductVersion`, which says `3.8.8` for ours. In Cocos Dashboard, the
+  Installs tab lists the editors, and its Install Editor button adds a version (Cocos's manual, "Using Cocos
+  Dashboard").
+- **Close the editor's window on the project before the build.** We never ran the command with the project open in
+  the editor, and Cocos's manual does not say what happens then.
+- **When nothing ran,** the line says why: `WEBBUILD result=Failed reason=no editor at …`,
+  `reason=no Cocos Creator project at …` or `reason=no build-web.json in …`.
+- **A fault in a script that the build finds** (a syntax fault, an import of a file that is not there): the line is
+  `WEBBUILD result=Failed exit=34 seconds=23 (read …\build.log)`, and `build.log` has lines with ` - error: `. The
+  first one names the file and the place, for example
+  `error: [buildScriptCommand]SyntaxError: Could not load file:///C:/…/assets/scripts/StarterGame.ts: … Unexpected reserved word 'private'. (111:4)`,
+  and then `error: run build task Build script failed!, progress: 22%`. `build.log` keeps the lines of the earlier
+  builds: read it from its end. Its last line, "build Task (web-mobile) Finished", is there after a failed build too.
+- **A fault of a type is not a build fault.** A script with `private hop: number = 'high';` built with
+  `result=Succeeded`. The check finds it, with no build, in a second or two:
+
+  ```bat
+  powershell -ExecutionPolicy Bypass -File "<this folder>\cocos\build.ps1" -Check -Creator "<the editor's folder>\CocosCreator.exe" -Project "<this folder>\cocos"
+  ```
+
+  It prints `WEBBUILD check=ok seconds=1` (exit code 0), or each fault as TypeScript says it and then
+  `WEBBUILD check=Failed faults=1 seconds=1` (exit code 1):
+  `…/assets/scripts/StarterGame.ts(49,13): error TS2322: Type 'string' is not assignable to type 'number'.` It runs
+  the editor's own TypeScript (5.8.2) with Node.js, on the scripts under `assets`, with the project's own
+  `tsconfig.json`. That file extends `temp\tsconfig.cocos.json`, which the editor writes: so a project needs one build
+  before its first check (`check=Failed reason=no temp\tsconfig.cocos.json …`).
+- **What is not a fault.** `build.err` has "GPU process exited unexpectedly" and a line about
+  `mainBundleCompressionType` after a good build. Some faults of a game show only in the browser, never in the build:
+  [`LEARNED.md`](LEARNED.md) has the ones that we met.
+
+On macOS, Cocos's manual gives the program as
+`/Applications/CocosCreator/Creator/<version>/CocosCreator.app/Contents/MacOS/CocosCreator` (its example is for
+3.0.0), with the same two parameters. We did not run the build on macOS, and we had no Mac with the editor to check
+that path.
 
 Then the web side (Node 22.12 or newer; any computer):
 
 ```sh
 cd web
 npm install
-npm run game        # copies ../cocos/build/web-mobile into the site's files
+npm run game        # copies ../cocos/build/web-mobile into the site's files, and prints the folder that it took
 npm run check       # the type checks, the tests and the build
 npm run up          # the game on this computer: it prints the address (usually http://127.0.0.1:8787)
 ```

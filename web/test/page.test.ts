@@ -12,6 +12,7 @@ import { ADMIN_HTML } from "../src/worker/admin-page";
 import type { Env } from "../src/worker/env";
 import { gamePath, serveGame } from "../src/worker/game";
 import worker from "../src/worker/index";
+import { cocosProject } from "../scripts/cocos-project.mjs";
 
 const rules = (policy: string) => new Map(policy.split("; ").map((r) => [r.split(" ")[0]!, r.split(" ").slice(1)]));
 
@@ -110,11 +111,16 @@ describe("a game file's answer", () => {
   });
 });
 
-// The game's own scripts, whatever its files are named: every .ts file under ../cocos/assets, as one text. The
-// tests below name no file of the game, so they hold for a game that copied this folder.
+// The game's own scripts, whatever its files are named and wherever they are: every .ts file under the Cocos Creator
+// project's assets, as one text. The project is the folder above this one in a game of the owner's own, and ../cocos
+// in the starter (scripts/cocos-project.mjs). The tests below name no file of the game, so they hold for a game that
+// copied this folder.
+const project = cocosProject();
 const sourceFiles = (dir: string, kind: RegExp): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sourceFiles(`${dir}/${e.name}`, kind) : kind.test(e.name) ? [`${dir}/${e.name}`] : []));
-const gameScripts = () => sourceFiles("../cocos/assets", /\.ts$/).map((f) => readFileSync(f, "utf8")).join("\n");
+/** True when the text holds the word as a whole text of its own: 'word', "word" or `word`. */
+const quoted = (text: string, word: string) => ["'", '"', "`"].some((q) => text.includes(q + word + q));
+const gameScripts = () => sourceFiles(`${project}/assets`, /\.ts$/).map((f) => readFileSync(f, "utf8")).join("\n");
 
 describe("the line of state for the game", () => {
   // The game's reader (the starter's: StarterGame.ts) takes these words, and the game's half keeps 255 characters.
@@ -128,8 +134,9 @@ describe("the line of state for the game", () => {
       }
   });
   it("names only the words that the game's scripts read", () => {
+    // Each word as a whole text of its own, in any of the three kinds of quotation mark: 'body', "body" or `body`.
     const scripts = gameScripts();
-    for (const word of ["'body'", "'hat'", "'hatcolor'", "'sheet'", "'cap'", "'beanie'", "'crown'", "'tophat'"]) expect(scripts, word).toContain(word);
+    for (const word of ["body", "hat", "hatcolor", "sheet", "cap", "beanie", "crown", "tophat"]) expect(quoted(scripts, word), `the game's scripts have no '${word}'`).toBe(true);
   });
 });
 
@@ -139,13 +146,23 @@ describe("the lines that the game tells the page", () => {
     expect(readLine("")).toEqual({ name: "", words: {} });
   });
   it("say the worn look back in the words that the page's reader reads", () => {
-    // The game writes one template: `worn body=… hat=… hatcolor=… sheet=…`
+    // The game writes the line `worn body=… hat=… hatcolor=… sheet=…` as one template string or as texts joined with +.
+    // Four pieces, in this order: "worn body=" at the start of a text, then " hat=", " hatcolor=" and " sheet=", each
+    // with its one space, at the start of a text or right after the "}" that ends a ${…} of a template string.
     const scripts = gameScripts();
-    for (const word of ["`worn body=${", "} hat=${", "` hatcolor=${", "} sheet=${"]) expect(scripts, word).toContain(word);
+    const start = scripts.search(/[`'"]worn body=/);
+    expect(start, "the game's scripts have no text that starts with: worn body=").toBeGreaterThanOrEqual(0);
+    let rest = scripts.slice(start + 1);
+    for (const piece of [" hat=", " hatcolor=", " sheet="]) {
+      const at = rest.search(new RegExp("[`'\"}]" + piece));
+      expect(at, `after "worn body=", the game's scripts have no piece "${piece}" (at the start of a text, or after a "}")`).toBeGreaterThanOrEqual(0);
+      rest = rest.slice(at + 1);
+    }
   });
   it("go through the names that the game's half puts on the window (the kit's page half uses exactly these)", () => {
     const half = gameScripts();
-    for (const name of ["nanoPage", "'nano-game'", "'nano-page'"]) expect(half, name).toContain(name);
+    expect(half.includes("nanoPage"), "the game's scripts have no nanoPage (NanoPage.ts is not under assets)").toBe(true);
+    for (const name of ["nano-game", "nano-page"]) expect(quoted(half, name), `the game's scripts have no '${name}'`).toBe(true);
     const kit = readFileSync("node_modules/@nano133/nanoterra/src/engine/index.ts", "utf8");
     for (const name of ["nanoPage", '"nano-game"', '"nano-page"']) expect(kit, name).toContain(name);
   });
