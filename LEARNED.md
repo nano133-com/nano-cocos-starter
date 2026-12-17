@@ -31,6 +31,7 @@ its fix. Read it before a change to the page, the bridge or the build.
 
 | What we saw | Cause | Fix |
 |---|---|---|
+| A game made in the editor shows nothing: every picture and model answers 404. The starter's own game was not hit, because it has no imported file. | An imported picture or model has "@" in its file name (`…@6c48a.png`). Cloudflare's static files answer a plain "@" with a redirect (307) to "%40", and the Worker took that for "not found". | The Worker asks for the file with each part of its name encoded (`serveGame` in `web/src/worker/game.ts`). A test holds it. Found with the editor's template `hello-3d-world`. |
 | One file of the game answered 404 one time in the first seconds after a deploy, then 200. | Not known. It did not come back. | Wait, then load again. |
 | (Not seen: kept from happening.) The deploy ends with a red error about cron triggers (code 10072). | The Workers Free plan gives an account 5 timed jobs. | `"crons": []` in `web/wrangler.jsonc`; payments are found while the pay screen is open, and by "Check payments" in the admin. |
 

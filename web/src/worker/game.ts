@@ -96,8 +96,11 @@ export async function serveGame(req: Request, env: Env): Promise<Response> {
   if (!path) return notHere();
   if (path === "index.html") return page(req, env);
 
-  // The same request (its method and its If-None-Match), for the file's place in the site's files.
-  const file = await env.ASSETS.fetch(new Request(new URL(`${FOLDER}/${path}`, req.url), req));
+  // The same request (its method and its If-None-Match), for the file's place in the site's files. Each part of the
+  // name is encoded: an imported picture or model has "@" in its file name, and the site's files answer a plain "@"
+  // with a redirect to "%40", not with the file.
+  const place = path.split("/").map(encodeURIComponent).join("/");
+  const file = await env.ASSETS.fetch(new Request(new URL(`${FOLDER}/${place}`, req.url), req));
   if (file.status !== 200 && file.status !== 304) return notHere();
 
   const headers = new Headers();

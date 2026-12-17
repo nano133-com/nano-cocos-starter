@@ -50,8 +50,11 @@ function siteFiles(files: Record<string, string>): { fetcher: Fetcher; asked: st
   const asked: string[] = [];
   const fetcher = {
     async fetch(req: Request) {
-      const path = new URL(req.url).pathname;
-      asked.push(path);
+      const raw = new URL(req.url).pathname;
+      asked.push(raw);
+      // As Cloudflare's static files: a plain "@" in a name gets a redirect to its encoded form, not the file.
+      if (raw.includes("@")) return new Response(null, { status: 307, headers: { Location: raw.replaceAll("@", "%40") } });
+      const path = decodeURIComponent(raw);
       if (!(path in files)) return new Response(null, { status: 404 });
       const etag = `"${path.length}-${files[path]!.length}"`;
       if (req.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: { ETag: etag } });
@@ -63,7 +66,7 @@ function siteFiles(files: Record<string, string>): { fetcher: Fetcher; asked: st
 
 describe("a game file's answer", () => {
   const PAGE = "<!DOCTYPE html><html><head><link rel=\"stylesheet\" href=\"style.css\"></head><body><canvas oncontextmenu=\"event.preventDefault()\"></canvas><script src=\"src/system.bundle.js\"></script><script>System.import('./index.js')</script></body></html>";
-  const site = siteFiles({ "/game/index.html": PAGE, "/game/index.js": "INDEX", "/game/cocos-js/cc.js": "ENGINE", "/game/src/import-map.json": "{}", "/game/src/effect.bin": "BIN", "/game/assets/main/native/aa/a.png": "PNG", "/game/cocos-js/assets/bullet.wasm": "WASM", "/secret.txt": "no" });
+  const site = siteFiles({ "/game/index.html": PAGE, "/game/index.js": "INDEX", "/game/cocos-js/cc.js": "ENGINE", "/game/src/import-map.json": "{}", "/game/src/effect.bin": "BIN", "/game/assets/main/native/aa/a.png": "PNG", "/game/assets/main/native/0a/0ab3142a@baeab.jpg": "JPG", "/game/cocos-js/assets/bullet.wasm": "WASM", "/secret.txt": "no" });
   const env = { ASSETS: site.fetcher } as unknown as Env;
   const get = (path: string, headers: Record<string, string> = {}, method = "GET") => serveGame(new Request(`http://game.test${path}`, { method, headers }), env);
 
@@ -78,6 +81,13 @@ describe("a game file's answer", () => {
       expect(r.headers.get("X-Content-Type-Options"), path).toBe("nosniff");
     }
     expect(await (await get("/cocos-js/cc.js")).text()).toBe("ENGINE");
+  });
+
+  it("answers a file with \"@\" in its name (every imported picture and model has one)", async () => {
+    const r = await get("/assets/main/native/0a/0ab3142a@baeab.jpg");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(await r.text()).toBe("JPG");
   });
 
   it("gives a short answer when the browser has the file", async () => {

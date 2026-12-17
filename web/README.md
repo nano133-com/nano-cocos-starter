@@ -318,7 +318,7 @@ Good to know on this computer:
 | `test/nanoterra.test.ts` | The kit's rules of Sign in from Nanoterra on this Worker, and that `/api/me` gives the player's character. |
 | `test/listing.test.ts` | The listing file (`/nano-game.json`) by Nanoterra's rules, its two pictures, and that a real address keeps test mode. |
 
-`npm test` runs them: 222 tests. Never weaken a test to make it pass. The kit's suites are the kit's rules about
+`npm test` runs them: 223 tests. Never weaken a test to make it pass. The kit's suites are the kit's rules about
 money and sign-in.
 
 **The tests name no game.** They take the game's name from `src/shared/game.ts`, the looks from `looks.json`, and the
