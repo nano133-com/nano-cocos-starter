@@ -98,11 +98,15 @@ game's half is `NanoPage.ts` alone, and the Cocos project has no npm package.
 On a computer with Cocos Creator 3.8.8 (Windows; no editor window and no Cocos account are needed):
 
 ```bat
-CocosCreator.exe --project <this folder>\cocos --build "configPath=<this folder>\cocos\build-web.json"
+powershell -ExecutionPolicy Bypass -File <this folder>\cocos\build.ps1 -Creator <the editor's folder>\CocosCreator.exe -Project <this folder>\cocos
 ```
 
-**A good build ends with exit code 36, not 0.** 32 means bad parameters, and 34 means a build error. A build took
-24 seconds, and 66 seconds after a change to an engine setting. The build is in `cocos/build/web-mobile`: 2.8 MB in
+`cocos/build.ps1` starts the editor with no window (`CocosCreator.exe --project … --build "configPath=…\build-web.json"`),
+waits, and prints `WEBBUILD result=Succeeded exit=36 seconds=25`. Its own exit code is 0 for a good build and 1 for a
+failed one. Use paths with no space in them.
+
+**The editor itself ends a good build with exit code 36, not 0.** 32 means bad parameters, and 34 means a build
+error. The script reads that for you. A build took 24 seconds, and 66 seconds after a change to an engine setting. The build is in `cocos/build/web-mobile`: 2.8 MB in
 22 files. The engine is one file, `cocos-js/cc.js`, of 1.27 MB.
 
 On macOS the program is `/Applications/Cocos/Creator/3.8.8/CocosCreator.app/Contents/MacOS/CocosCreator`, with the

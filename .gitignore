@@ -5,3 +5,8 @@ node_modules
 # The site's copy of the game's web build (npm run game writes it).
 /web/public/game
 /web/wrangler.proof.jsonc
+
+# What cocos/build.ps1 writes beside the project.
+/cocos/build.log
+/cocos/build.out
+/cocos/build.err
