@@ -162,6 +162,25 @@ needs nothing more than its name. At the next build the editor wrote `assets/res
 `"isBundle": true` and `"bundleName": "resources"` itself, the build had `assets/resources` beside `assets/main`, and
 the game loaded the material. A material that a scene or a component's slot names needs no `resources` folder.
 
+**A game whose component is in the scene** (a game made in the editor) does not start as the starter's game does.
+The starter loads `NanoPaint` first and adds its component in the answer, so its `onLoad` has the material. A
+component that is in the scene runs `onLoad` and `start` before `resources.load` answers. Four things follow; lab
+runs with a game made in the editor did each of them, and the game ran:
+
+- **Build no hat and no `NanoBody` before `resources.load` answers.** Keep the hat's word and colour from the page's
+  line, and build the hat and the body in the answer. `NanoBody.make` needs the material, and the node of the game's
+  character.
+- **Where the reader goes.** `NanoPage.onChanged(…)` and the first `read(NanoPage.line)` come after the game has made
+  its character: in `onLoad` in the starter, at the end of `start` in a game that makes its character there. The
+  reader tells the `worn` line, so `<html data-game-worn>` then means that the character is there.
+- **Which material paints what.** The game's own shapes keep the game's own material (a look's `body` colour goes
+  into that one). Each shape of a hat gets a copy of `NanoPaint.mtl`, as `part` does in `StarterGame.ts`
+  (`paint.copy(basePaint)`), and the `NanoBody` gets `NanoPaint.mtl` as its `paint`.
+- **A game that remembers pressed keys forgets them when `sheet=1` comes.** A sheet takes the focus from the canvas,
+  so the key-up never reaches the engine. Clear the pressed keys and a held touch in the reader, and take no key-down
+  and no touch-start while the sheet is open. The starter's game remembers no key (`update` clears its one wish to
+  hop while a sheet is open).
+
 **Do not copy** `assets/scripts/StarterGame.ts` (the example game: read `onLoad`, `read`, `buildHat`, `part` and
 `showBody`, and write the same in the game's own script), the scene, `package.json`, `tsconfig.json` or the files in
 `settings` (the next paragraph has the one flag). The starter's `engine.json` lists only the engine's modules that the
@@ -262,16 +281,20 @@ page; `NanoPage.ts` takes the bytes (`window.nanoPage.body` and `.pose`); `NanoB
     the body's colours are on its vertices. The starter gives `assets/resources/NanoPaint.mtl`, loaded by name
     (`resources.load`, in the last lines of `StarterGame.ts`). A material that a build does not hold has no shader
     (`LEARNED.md`).
-  - `height`: how tall the kit's first body stands, in the parent's units. The starter gives 2.17, the height of its
-    own character.
+  - `height`: the height that the kit's first body must have, in the units of `parent` (the node's own space, before
+    that node's own scale). The script sizes the `NanoBody` node for it (`load`: the node's scale is `height` over the
+    body's own height). The starter gives 2.17, the height of its own character; its `Character` node has a scale
+    of 1, so that is the height on the screen too. For a character node with a scale, divide: a lab run gave 1.45 for
+    a node of scale 1.5 and a height of 2.175 in the world.
 - **`onShown`** (and **`shown`**): `onShown` is one function that the game sets
   (`body.onShown = (shown) => …`). `NanoBody` calls it with `true` when the page's body comes on the screen, and
   with `false` when a later body is refused. Before the first body `shown` is `false` and no call comes: show the
   game's own character until `true`. The body also tells the page (`body ok=1 toon=<vertices> ink=0 bones=<count>`,
   or `body ok=0 toon=0 ink=0 bones=0`), and the page keeps the newest on `<html data-game-body>`.
 - **`moves(speed, inAir, speedUp)`**: call it each frame. The speed over the ground and the speed upward, in the
-  parent's units a second, and whether the character is in the air. They go to the page, for the kit's walk. A game
-  with no jump gives `false` and `0`.
+  same units as `height` a second (the units of `parent`, before its own scale: a speed in the world divided by that
+  node's scale), and whether the character is in the air. They go to the page, for the kit's walk. A game with no
+  jump gives `false` and `0`.
 - **`head`**: a node at the middle of the head, with the head's turn and size. A hat hangs on it.
 - **`hand`**: a node at the right hand's grip. It moves only when `body.ts` asks for the frame
   (`frames: ["hand"]` in `startBody`); the starter does not, so there it stays at the `NanoBody` node's own place.
@@ -304,7 +327,9 @@ frame the script moves every vertex of the body by its two bones, on the process
 - **A look changes how the character looks, and nothing else.** Anyone can type the page's line in the console.
 - **Test mode.** `TEST_MODE` is `"on"` and `RECEIVE_ADDRESS` is an example address until the creator sets their own.
   Never turn test mode off for them, and never put an address in that they did not give you.
-- **No seed, no secret words, no private key**, in any file or any chat. The game needs none.
+- **No seed, no secret words, no private key**, in any file or any chat. The game needs none. The two values named
+  `seed` in `web/test/scheme.test.ts` are not one: they are the fixed test vectors of the passkey scheme, the same in
+  the public starter (`web/README.md`, "Put it online").
 - **The tests.** Never weaken one to make it pass. The kit's suites are the kit's rules about money and sign-in.
 - **`"flags": { "SUPPORT_JIT": false }`** in `cocos/settings/v2/packages/engine.json`, and `polyfills` off in
   `cocos/build-web.json`. Without them the engine makes functions from text, and the page stops with an `EvalError`
@@ -320,7 +345,9 @@ frame the script moves every vertex of the body by its two bones, on the process
 Run `npm run check` in `web/`. Then look at the game in a browser, as a phone first (portrait and landscape), then a
 tablet, then a desktop: the keys "Shop" and "Sign in" show, "Shop" opens the looks, a look with a Wear key changes
 the character. `<html data-game-worn>` holds what the game says that it shows, and `<html data-game-body>` holds
-whether the game took the page's body. `web/README.md`, "Try a look on this computer", makes a test player. A hat
+whether the game took the page's body. Wait for `data-game-worn` before a picture: `data-game-there` comes while a
+game made in the editor still shows the Cocos splash screen (`web/README.md`, "For a browser that a program
+drives"). `web/README.md`, "Try a look on this computer", makes a test player. A hat
 that no look of `looks.json` uses still needs a look: type the page's line in the browser's console, as the same
 part of `web/README.md` shows. Look at a picture of the first screen too, before any look is worn: `"ok":1` alone
 does not prove that the body shows (`LEARNED.md`).

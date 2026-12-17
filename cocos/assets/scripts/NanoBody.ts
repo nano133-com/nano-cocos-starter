@@ -3,9 +3,10 @@
 // (the kit's "@nano133/nanoterra/engine/body" says how the bytes are laid out); this component moves each vertex
 // by its two bones and draws.
 //
-//   const body = NanoBody.make(parent, paint, 1.3);   // 1.3: the height of the kit's first body, in the parent's units
+//   const body = NanoBody.make(parent, paint, 2.17);  // 2.17: the height that the kit's first body must have, in the
+//                                                     // units of `parent` (before that node's own scale)
 //   body.onShown = (shown) => ...;                    // true: the page's body shows; false: show your own
-//   body.moves(speed, inAir, speedUp);                // each frame, in the parent's units a second
+//   body.moves(speed, inAir, speedUp);                // each frame, in the same units a second
 //   body.head, body.hand                              // nodes that move with the head and the right hand
 //
 // A body is a drawing and nothing more: keep the collider, the speed and every rule the same for every body.
@@ -58,7 +59,10 @@ export class NanoBody extends Component {
     private turn = new Float32Array((MAX_BONES + FRAMES) * 9);
     private move = new Float32Array((MAX_BONES + FRAMES) * 3);
 
-    /** Makes the body under `parent`. `paint` is a material of the 'builtin-standard' effect: the body's own paint is made from its effect. */
+    /**
+     * Makes the body under `parent`. `paint` is a material of the 'builtin-standard' effect: the body's own paint is made from its effect.
+     * `height` is the height that the kit's first body must have, in the units of `parent` (before that node's own scale).
+     */
     static make(parent: Node, paint: Material, height: number): NanoBody {
         const holder = new Node('NanoBody');
         parent.addChild(holder);
@@ -78,7 +82,7 @@ export class NanoBody extends Component {
         return body;
     }
 
-    /** The body's motion, for the kit's walk: the speed over the ground and upward in the parent's units a second. */
+    /** The body's motion, for the kit's walk: the speed over the ground and upward, in the units of `make`'s height a second. */
     moves(speed: number, inAir: boolean, speedUp: number): void {
         const scale = Math.max(this.node.scale.y, 0.01);
         bodyState.motion[0] = speed / scale;

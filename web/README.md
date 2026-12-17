@@ -77,6 +77,9 @@ npm run down        # stops it
 npm run check       # the type checks, the tests and the build: run it before every commit (under a minute on a fast computer; 3 to 4 minutes on our Windows build computer)
 ```
 
+`npm install` can print a count of vulnerabilities (with `npm audit fix --force`) and a warning about install
+scripts. Do not run the audit fix: it changes the packages. Go on to the next command.
+
 On Windows the server listens on `127.0.0.1` only (IPv4), so a program that forwards a port to it must name
 `127.0.0.1`, not `localhost`. In a browser on the same computer both addresses open the game.
 
@@ -93,8 +96,10 @@ shares the local database with the first: keep one.
 `npm run game` takes the folder that the Cocos Creator build makes (`build.ps1`; the top README has the command):
 `../build/web-mobile` in a game of your own (this folder inside the Cocos Creator project), and
 `../cocos/build/web-mobile` in the starter. It prints the folder that it took, after the number of files and their
-size: `22 files, 2.8 MB, from ../cocos/build/web-mobile in public/game`. `npm run game -- --from <folder>` takes a
-build from another folder, for example one copied from a build computer.
+size: `22 files, 2.8 MB, from ../cocos/build/web-mobile in public/game`. Its MB is 1,000,000 bytes. Windows shows
+the same files in units of 1,048,576 bytes and calls them MB too: 8.3 MB here was 7.93 MB there, for one game's 45
+files. `npm run game -- --from <folder>` takes a build from another folder, for example one copied from a build
+computer.
 The folder must have `index.html` at its top and `cocos-js` beside it; the engine's `web-desktop` build has the same
 layout. The build is not in git: it is a build result, and it holds Cocos Creator's engine. `npm run build` is two
 builds: the shop's (`vite.config.ts`), then the admin's (`vite.admin.config.ts`) into the same folder. Neither one is
@@ -121,6 +126,12 @@ XNO price from the internet for it (the tests never do). `--remove` takes the te
 script writes only to the database on this computer (`.wrangler`). It cannot write to the database on Cloudflare,
 where only a paid order gives a look.
 
+The line that it prints holds the test player's session value, two times (in the line to paste, and alone in the last
+line). That value is no secret of the owner: it opens a test player in the database on this computer only, for one
+day. It still stays in a helper's log, so take the test players out when the work is done (`--remove`). The script
+takes a word that starts with `--` and is not `--all` or `--remove` for nothing, and says so: a mistyped `--all`
+gives a player with no look.
+
 **One line in the console.** The page tells the game the look as one line, and anyone can type that line:
 
 ```js
@@ -133,24 +144,35 @@ Nanoterra character is not in this line: the page gives that body to the game by
 
 ### For a browser that a program drives
 
-- `<html data-game-there>`: the game ran its first frame and its half of the bridge is on the page; the page's keys
-  show from then on.
+- `<html data-game-there>`: the game's half of the bridge is on the page (`window.nanoPage`, which `NanoPage.ts`
+  puts there when the game's scripts load); the page's keys show from then on. It does not say that the game is on
+  the screen. In a game made in the editor, the engine's splash screen still covered the canvas for about 3 seconds
+  after this mark (seen in three lab runs), with the page's keys over it: a picture then is the splash screen.
 - `<html data-game-worn>`: the newest `worn` line that the game told the page, as JSON. It proves what the character
-  shows.
+  shows. It is there when the game's reader ran, so it is the mark to wait for before a picture: in a lab run with a
+  game made in the editor, a picture after it showed the game and not the splash screen.
 - `<html data-game-body>`: the newest `body` line, as JSON (`{"ok":1,"toon":10596,"ink":0,"bones":28}`). `ok` is 1
   when the game took the page's body (the Nanoterra character). It is the same for every body, and it does not
   prove that the body is on the screen: a picture tells which one shows. With `character: "own"` it is not there.
-- The page's own keys are in `#shop-ui`, with the class `shop-key`. The kit's sheets have the kit's own classes
-  (`n133s-...`): read them from the page, they are not this folder's. In the kit's 0.28: a look's key (Wear or Buy)
-  is `.n133s-look:nth-child(n) .n133s-btn`, the offer's second Buy is `.n133s-offer-key`, and a sheet's close key
-  is `.n133s-close` (the page has one for each sheet: take the one that shows).
-- Wait for `data-game-there` before a click on "Shop". A click before the first frame finds no key.
+- The page's own keys are in `#shop-ui`, with the class `shop-key`: three of them, so the class alone does not pick
+  one. The Shop key is the one with the text "Shop". The Sign in key has the text "Sign in" for a visitor and the
+  player's name or short address for a signed-in player; it is the only one with `aria-haspopup`
+  (`#shop-ui .shop-key[aria-haspopup]`). The third, "Sign out" (`.shop-key-wide`), is in the menu that the Sign in key
+  opens for a signed-in player. A selector by place is a trap: `.shop-key:nth-of-type(2)` is the Sign in key.
+- The kit's sheets have the kit's own classes (`n133s-...`): read them from the page, they are not this folder's. In
+  the kit's 0.28: a look's key (Wear or Buy) is `.n133s-look:nth-child(n) .n133s-btn`, the offer's second Buy is
+  `.n133s-offer-key`, and a sheet's close key is `.n133s-close`. The page has one close key for each sheet: take the
+  one that shows. The shop's sheet is a `<dialog>`, open while it shows (`dialog.n133s-sheet[open] .n133s-close`);
+  the sign-in sheet is hidden while it is closed (`.n133-signin:not([hidden]) .n133s-close`).
+- Wait for `data-game-there` before a click on "Shop". A click before it finds no key.
 - A key of the keyboard reaches the game only while the engine's canvas (`#GameCanvas`) has the focus. The starter's
   game takes the focus at its start and after a sheet closes; a game that does not needs a click on the canvas
   first (the top `AGENTS.md`, "Before you say that it works").
 - A headless Chrome draws the game with WebGL 2. On a Mac, `--use-angle=metal --enable-gpu` gives it the real GPU.
 - In test mode, `#record=<number>,<number>` in the address shows the Nanoterra character of that packed record
-  (`recordFromAddress` in `src/client/main.ts`). It can name a body and nothing else.
+  (`recordFromAddress` in `src/client/main.ts`). It can name a body and nothing else. The `worn` line does not
+  change with it: under the free look that character keeps its own shirt, and `data-game-worn` still says the free
+  look's `body` colour. Go by the picture (in a lab run, `#record=2359296,1642` gave a blue shirt).
 - We drove a headless Chrome 159 with touch at four sizes: 390 × 844, 844 × 390, 820 × 1180 and 1280 × 800. The game
   started in about 2 seconds at each. The only console error was a 404 for `/favicon.ico`: the engine's page names no
   icon.
@@ -180,8 +202,11 @@ output goes to a file (`git pull`, vite's `[EVAL]` warning). That is not a failu
 Before the first time: run the check (`npm run check`), and save the game in a git history. If the game's server runs
 on this computer, start it again after the check (`npm run up`): the check writes `dist/client` again, and a server
 that ran through that can answer 404 for the admin's files. The game's `.gitignore` keeps the build folders and the
-secret files out of the history: use it as it is. Two things look like a secret and are not: the public test numbers
-in `src/worker/warm.ts`, and the keys and tokens that the tests make new at each run. `npm install` can print a count
+secret files out of the history: use it as it is. Three things look like a secret and are not: the public test numbers
+in `src/worker/warm.ts`; the two values named `seed` in `test/scheme.test.ts` (the two fixed vectors of the passkey
+scheme: each comes from the public number `prf` beside it and the texts of `src/shared/scheme.ts`, the file is the
+same in the public starter, and they are nobody's wallet); and the keys and tokens that the tests make new at each
+run. `npm install` can print a count
 of vulnerabilities (with `npm audit fix --force`) and a warning about install scripts: do not run the audit fix,
 which changes the packages. Go on to the check.
 
@@ -229,6 +254,13 @@ The first `npm run deploy` asks if it may apply the database's tables ("About to
 deploy uploads the game's files with the rest of the site (2.8 MB for the starter). In the first seconds after our
 test deploy, one file of the game answered 404 one time, then 200: load the page again. After `wrangler.jsonc`
 changed (the database's id), run the check one more time before you save the file in the history.
+
+In a game of your own, `npm run deploy` can print `[WARNING] Cannot find base config file
+"./temp/tsconfig.cocos.json"`, with the project's `tsconfig.json` (`../tsconfig.json`) under it. That file is the
+editor's, and it extends a file in the editor's `temp` folder, which is not there in a project that the editor has not
+built on this computer. Wrangler reads the `tsconfig.json` of each folder above the Worker's files, and it uses
+nothing of that one: the deploy went on and was good. Do not change either file for it. The starter's own layout has
+no such file above `web`.
 
 A change to the web side alone needs only `npm run deploy`: no Cocos Creator build.
 
@@ -326,7 +358,9 @@ While `RECEIVE_ADDRESS` is the example address, the page says "No owner address 
 Good to know on this computer:
 
 - Only the sign-in screen shows. A wallet app on a phone cannot reach `localhost`, and the starter has no test login
-  for the admin, on purpose (`npm run player` makes a player, never an admin).
+  for the admin, on purpose (`npm run player` makes a player, never an admin). With no Nanoterra client id
+  (`NANOTERRA_CLIENT_ID` is `"none"`, as the starter has it) the screen has "Sign in", "Use my passkey", "Berry
+  Wallet" and "Nautilus", and no "Continue with Nanoterra": that is right.
 - A clean load of `/admin` prints two errors in the browser's console: 401 for `/api/admin/summary` (the guard at
   work) and 404 for `/favicon.ico`. Neither is a fault.
 - A timed job (`crons`, when you set one) does not run under `npm run dev`. It runs online.

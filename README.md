@@ -152,8 +152,11 @@ Good to know about the build:
   `tsconfig.json`. That file extends `temp\tsconfig.cocos.json`, which the editor writes: so a project needs one build
   before its first check (`check=Failed reason=no temp\tsconfig.cocos.json …`).
 - **What is not a fault.** `build.err` has "GPU process exited unexpectedly" and a line about
-  `mainBundleCompressionType` after a good build. Some faults of a game show only in the browser, never in the build:
-  [`LEARNED.md`](LEARNED.md) has the ones that we met.
+  `mainBundleCompressionType` after a good build. Two more that came with a good build, each in one lab run:
+  "Recovery window failed." with a `SyntaxError` about the editor's own `window.json` ("Unexpected end of JSON
+  input"; that file is in the user's `.CocosCreator` folder, not in the project: leave it), and two lines "GPU state
+  invalid after WaitForGetOffsetInRange". Go by the `WEBBUILD` line. Some faults of a game show only in the browser,
+  never in the build: [`LEARNED.md`](LEARNED.md) has the ones that we met.
 
 On macOS, Cocos's manual gives the program as
 `/Applications/CocosCreator/Creator/<version>/CocosCreator.app/Contents/MacOS/CocosCreator` (its example is for

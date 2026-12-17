@@ -58,7 +58,10 @@ await sql(
     (rows ? ` INSERT INTO owned (player, look_id, order_id, granted_at) VALUES ${rows};` : ""),
 );
 
-console.log(`A test player is in the local database for one day. It owns: ${wanted.length ? wanted.join(", ") : "no look with a price"}.`);
+console.log(`A test player is in the local database for one day. It owns: ${wanted.length ? wanted.join(", ") : "no look with a price (it has a Buy key on every look; for a Wear key, name a look or give --all)"}.`);
+// A word that this script does not know changes nothing: say so, because a lost or mistyped --all looks like a good run.
+const unknown = args.filter((a) => a.startsWith("--") && a !== "--all");
+if (unknown.length) console.log(`It did not use: ${unknown.join(" ")}. The words that it knows are --all and --remove.`);
 console.log("");
 console.log("1. Start the game (npm run up) and open its address in a browser.");
 console.log("2. Open the browser's console, paste this one line, and press Enter:");

@@ -244,7 +244,8 @@ document.addEventListener("keydown", (e) => {
 onWorn(() => {});
 // The newest "body" line is on <html data-game-body> the same way: the game took or refused a body.
 onBody(() => {});
-// The game runs its first frame: show the keys (style.css), and build the body when the game shows the kit's character.
+// The game's half of the bridge is on the page (window.nanoPage): show the keys (style.css), and build the body when
+// the game shows the kit's character. The game itself may not be on the screen yet (the engine's splash screen).
 // three.js and the kit's character load now, not with the first screen; a game with its own character never loads them.
 whenGameIsThere(() => {
   document.documentElement.dataset.gameThere = "1";
