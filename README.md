@@ -8,6 +8,8 @@ as the [nano133 Unity starter](https://github.com/nano133-com/nano-unity-starter
 
 The money goes straight from the player's wallet to the creator's address. No server holds a key. nano133 takes no cut.
 
+**A live game of ours on this engine:** [Lantern Drift](https://lantern-drift-proof.nano133.workers.dev). It uses the same kit and takes real Nano.
+
 **What it is good for today:** a Cocos Creator 3.8.8 project, built for the web (the `web-mobile` build) on Windows
 from the command line. Another Cocos Creator version, a build made in the editor's window and a build on macOS are
 not tested. The mini-game platforms (WeChat and others) are out of scope: they are not open web pages.
