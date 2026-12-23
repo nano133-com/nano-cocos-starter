@@ -74,7 +74,7 @@ npm install
 npm run game        # copies <project>/build/web-mobile (the engine's web build) into public/game: a second
 npm run up          # starts the game's server and keeps it running: it prints the address (usually http://127.0.0.1:8787; on a Mac http://localhost:8787)
 npm run down        # stops it
-npm run check       # the type checks, the tests and the build: run it before every commit (under a minute on a fast computer; 3 to 4 minutes on our Windows build computer)
+npm run check       # the type checks, the tests and the build: run it before a push or a deploy (under a minute on a fast computer; 3 to 4 minutes on our Windows build computer)
 ```
 
 `npm install` can print a count of vulnerabilities (with `npm audit fix --force`) and a warning about install
@@ -385,8 +385,11 @@ Good to know on this computer:
 | `test/listing.test.ts` | The listing file (`/nano-game.json`) by Nanoterra's rules, its two pictures, and that a real address keeps test mode. |
 | `test/scheme.test.ts` | The passkey scheme is the one of the first day: two fixed vectors. |
 
-`npm test` runs them: 226 tests. Never weaken a test to make it pass. The kit's suites are the kit's rules about
-money and sign-in.
+`npm test` runs them. Write a new test only when a fault can lose money, lose a player's progress, or open an account:
+a look, a layout, words, a sound or a new feature gets none. Never delete or weaken a money, sign-in, wallet-key or
+saved-data test to make a change pass. Those are all of `kit`, `api`, `admin`, `nanoterra` and `scheme`, and in `page`
+and `listing` the cases on the security policy and headers, `/admin`, the creator's address and test mode. When a
+change breaks any other test, delete it: do not repair it.
 
 **The tests name no game.** They take the game's name from `src/shared/game.ts`, the looks from `looks.json`, and the
 game's scripts from every `.ts` file under `<project>/assets`. A game that copied this folder changes no test. What

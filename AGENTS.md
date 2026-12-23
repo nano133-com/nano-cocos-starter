@@ -270,7 +270,9 @@ with `web` inside a project:
    `NanoPage.ts` has them.
 
 `NanoPage.ts` holds none of the pieces of 1 and 2 as the test wants them: the game's own script must. A game with no
-bridge code fails all three.
+bridge code fails all three. These cases only read the source for those
+words: they guard no money, progress or account. When a worn look shows in your game, and the game waits while a sheet
+is open, but one of these cases fails, delete that case ("Tests").
 
 **What a build writes into a project.** `build.ps1` itself writes `build.log`, `build.out` and `build.err` in the
 project's top folder. The editor writes the rest. We saw these in the starter's project, sent to the build computer
@@ -354,7 +356,8 @@ frame the script moves every vertex of the body by its two bones, on the process
 - **No seed, no secret words, no private key**, in any file or any chat. The game needs none. The two values named
   `seed` in `web/test/scheme.test.ts` are not one: they are the fixed test vectors of the passkey scheme, the same in
   the public starter (`web/README.md`, "Put it online").
-- **The tests.** Never weaken one to make it pass. The kit's suites are the kit's rules about money and sign-in.
+- **The money, sign-in, wallet-key and saved-data tests** ("Tests", below). Never delete or weaken one to make a change
+  pass.
 - **`"flags": { "SUPPORT_JIT": false }`** in `cocos/settings/v2/packages/engine.json`, and `polyfills` off in
   `cocos/build-web.json`. Without them the engine makes functions from text, and the page stops with an `EvalError`
   under the security policy (`LEARNED.md`).
@@ -364,11 +367,32 @@ frame the script moves every vertex of the body by its two bones, on the process
 - **`cocos/assets/resources/NanoPaint.mtl`.** A build holds only the shader effects that an asset names. Without this
   file a material made in code has no shader, and the game stops with an error.
 
+## Tests
+
+Write a test only when a fault can lose money, lose a player's progress, or open an account. A look, a layout, words,
+a sound or a new feature gets no test: play the game and look.
+
+- Before a push or a deploy: `npm run check` in `web/`, then play the path that you changed, one time.
+- Add no gate and no browser test script. At most, keep one short script that plays the game.
+- After a change to money, sign-in or saved data, one fresh reviewer (a person, or an assistant that did not write the
+  change) reads the diff.
+- Never delete or weaken a money, sign-in, wallet-key or saved-data test to make a change pass. That holds for a test
+  that you add, and for these in `web/test` (with `helpers.ts` and `wallet.ts`):
+  - all of `kit.test.ts`, `api.test.ts` and `admin.test.ts` (payments, late payments, owned looks, sessions, and who
+    opens `/admin`);
+  - all of `nanoterra.test.ts` (Sign in from Nanoterra) and `scheme.test.ts` (the address that a passkey gives; write
+    new vectors only when you put your own domain in the scheme, once, before the first passkey);
+  - in `page.test.ts`, the cases on the security policy, the security headers and the `/admin` page;
+  - in `listing.test.ts`, the cases on the security headers, the creator's address and test mode.
+- A change that breaks a test that guards none of the three: delete that test, do not repair it. The other cases of
+  `page.test.ts` and `listing.test.ts` (game files, the line of state, the pictures) are of this kind.
+
 ## Before you say that it works
 
-Run `npm run check` in `web/`. Then look at the game in a browser, as a phone first (portrait and landscape), then a
-tablet, then a desktop: the keys "Shop" and "Sign in" show, "Shop" opens the looks, a look with a Wear key changes
-the character. `<html data-game-worn>` holds what the game says that it shows, and `<html data-game-body>` holds
+Run `npm run check` in `web/`. Then play the path that you changed in a browser, one time, at a phone's size first.
+When the change reaches them, see that the keys "Shop" and "Sign in" show, that "Shop" opens the looks, and that a look
+with a Wear key changes the character. Look at a tablet's and a desktop's size only when you changed the layout.
+`<html data-game-worn>` holds what the game says that it shows, and `<html data-game-body>` holds
 whether the game took the page's body. Wait for `data-game-worn` before a picture: `data-game-there` comes while a
 game made in the editor still shows the Cocos splash screen (`web/README.md`, "For a browser that a program
 drives"). `web/README.md`, "Try a look on this computer", makes a test player. A hat
