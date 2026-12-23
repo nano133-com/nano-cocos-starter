@@ -30,7 +30,7 @@ game's scripts.**
 | `*.meta` beside each file and folder of `cocos/assets` | The editor's ids of the assets. The editor makes one for a new file at the next build. Commit them; never write an id by hand over an existing one. |
 | `web/` | The Worker and the page's shop. Its own README says how it fits together. |
 | `web/looks.json` | The looks: `id`, `name`, `priceUsd`, `change` (`body`, optional `hat` and `hatColor`). A hat is one of the kit's four words: `cap`, `beanie`, `crown`, `tophat`. |
-| `web/src/client/` | The page: `main.ts` (the keys over the canvas, the sheets), `admin.ts` (the admin's panel). The page's half of the bridge is the kit's (`@nano133/nanoterra/engine`). `body.ts` asks the kit for the player's Nanoterra character and hands it to the game (`NanoBody.ts` draws it). |
+| `web/src/client/` | The page: `main.ts` (the keys over the canvas, the sheets), `pad.ts` (a game controller), `admin.ts` (the admin's panel). The page's half of the bridge is the kit's (`@nano133/nanoterra/engine`). `body.ts` asks the kit for the player's Nanoterra character and hands it to the game (`NanoBody.ts` draws it). |
 | `web/src/worker/` | The server. See "Never change". The shop, both sign-ins and the admin **are the package's**: these files only set them up on this game's tables and settings. `game.ts` serves the Cocos Creator build. |
 | `web/src/shared/` | Code for both sides: the looks and the line of state (`looks.ts`), the game's name and its character (`game.ts`), the security headers (`security.ts`), the passkey scheme (`scheme.ts`: the owner's passkeys for `/admin`; set the game's own domain in it once, before the first passkey, then never edit it). |
 | `web/migrations/` | The database tables. Add a new numbered file; never edit an applied one. |
@@ -59,9 +59,10 @@ CocosCreator.exe --project "<this folder>\cocos" --build "configPath=<this folde
 ```
 
 The editor ends a good build with exit code 36. 0 is not the sign of a good build here. 32 means bad parameters, and
-34 means a build error. The result is `cocos/build/web-mobile`. We ran this build on Windows only. Close the editor's
+34 means a build error. The result is `cocos/build/web-mobile`. On macOS, start the editor with those two parameters
+yourself (`README.md`, "Build it"): the exit code is the same. Close the editor's
 window on the project first: we never ran the command with the project open in the editor. The top `README.md`,
-"Build it", says how to find `CocosCreator.exe`, the times of a build, and the macOS path that Cocos's manual gives.
+"Build it", says how to find `CocosCreator.exe`, the times of a build, and the command for macOS.
 
 **When the build fails.** `WEBBUILD result=Failed reason=…` means that nothing ran: the reason names what is missing
 (the editor's program, the project's `assets` folder, `build-web.json`). `WEBBUILD result=Failed exit=34` means a
@@ -135,6 +136,29 @@ The body is the second thing on the bridge, and it is a drawing and nothing more
 `"nanoterra"` (`web/src/shared/game.ts`), the page gives the kit's character to `window.nanoPage.body` and a pose
 each frame to `window.nanoPage.pose`; `NanoBody.ts` draws it and the game's own body hides. With `"own"` the page
 gives no body. Keep the collider, the speed and every rule the same for every body.
+
+## A game controller
+
+The page reads it, with the kit's `listenPad` (`web/src/client/pad.ts`), and the game asks the page. The engine's own
+gamepad input (`Input.EventType.GAMEPAD_INPUT`) is not used: it does not know when a sheet is open, so one press would act
+in the sheet and in the game.
+
+- **In the game**, ask in `update`: `NanoPage.padDown('South')` is true while the button is held, and
+  `NanoPage.padStick('left')` gives `x` and `y` from -1 to 1 (`y` is 1 when the stick points down). The names are the
+  kit's, by place: South is A on an Xbox pad, East is B, West is X, North is Y; then `LeftShoulder`, `RightTrigger`,
+  `DpadUp` and the others. For an action that comes once, compare with the last frame, as `StarterGame.ts` does for the
+  hop (`padWas`). A stick is a speed: multiply it by `dt`.
+- **`Start` is the page's.** It opens the keys at the top, and the game waits (`sheet=1`). Give it no use in the game.
+- **While a sheet is open both answers are "nothing"**, and a button that is held when it closes counts only after it
+  goes up. The game needs no check of its own.
+- **A screen that you add over the game is a sheet too.** Call `sheetOpened({ root, back })` of
+  `@nano133/nanoterra/input` when it shows, and the function that it gives when it goes. Then a controller moves in it,
+  B closes it, and `main.ts` tells the game to wait: it counts the sheets (`sheetsOpen`), and no flag of yours is needed.
+- **Safari takes two things only in the moment when the controller connects**, or at a finger or a key: the first sound,
+  and the first screen wake lock. A later press of a controller does not count. For a game with sound or with rounds
+  longer than the time that a tablet takes to dim, ask in `listenPad(…, { onConnect })`. The starter's game has neither.
+- A browser shows a controller to a page only after a press on it. Say "press a button", never "move the stick".
+- `NanoPage.ts` from before December 23, 2026 has no `padDown`: copy the new one.
 
 ## In a game of your own
 
@@ -380,5 +404,6 @@ opened it, and the space bar then presses that key: the Shop opens again. So a g
 moves the focus after it). Check it with the keyboard alone: load the page, press the game's key with no click;
 open the Shop, close it, press the key again.
 
-Say what you checked and what you did not. This starter was checked in headless Chrome at four screen sizes. It was
-not checked on a real phone, in Safari, or with a real payment: do not tell the creator that those work.
+Say what you checked and what you did not. This starter was checked in headless Chrome at four screen sizes, and its
+controller with a stand-in in Chrome and in Playwright's WebKit. It was not checked on a real phone, with a real
+controller, in Safari itself, or with a real payment: do not tell the creator that those work.

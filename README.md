@@ -11,12 +11,14 @@ The money goes straight from the player's wallet to the creator's address. No se
 **A live game of ours on this engine:** [Lantern Drift](https://lantern-drift-proof.nano133.workers.dev). It uses the same kit and takes real Nano.
 
 **What it is good for today:** a Cocos Creator 3.8.8 project, built for the web (the `web-mobile` build) on Windows
-from the command line. Another Cocos Creator version, a build made in the editor's window and a build on macOS are
-not tested. The mini-game platforms (WeChat and others) are out of scope: they are not open web pages.
+or macOS from the command line. Another Cocos Creator version and a build made in the editor's window are not
+tested. The mini-game platforms (WeChat and others) are out of scope: they are not open web pages.
 
 **What was checked, and what was not.** In headless Chrome 159, at a phone's size upright (390 × 844) and on its side
 (844 × 390), an iPad's (820 × 1180) and a desktop's (1280 × 800): the game starts in about 2 seconds, the shop opens,
-and a look shows on the character. Not checked: a real phone, Safari or another WebKit browser, and a real payment.
+and a look shows on the character. A game controller was checked with a stand-in (a script in place of the browser's
+pad), in Chrome and in Playwright's WebKit. Not checked: a real phone, a real controller, Safari itself, and a real
+payment.
 
 **What went wrong while we built it, and each fix:** [`LEARNED.md`](LEARNED.md).
 
@@ -48,7 +50,7 @@ shop, the sign-in and the pay sheet, and the game holds no key.
 | `cocos/assets/resources/NanoPaint.mtl` | The one material. It names the `builtin-standard` effect, so the build holds that shader (see `LEARNED.md`). | Copy it if your game makes its materials in code |
 | `cocos/settings/v2/packages/engine.json` | The engine's modules (only the ones that the game uses) and `SUPPORT_JIT` off, which the page's security policy needs (see `LEARNED.md`) | Set the same flag in your project; choose your own modules |
 | `cocos/build-web.json` | The settings of the web build from the command line | Copy it |
-| `cocos/assets/scripts/StarterGame.ts` | The example game: a character on a small island. Tap to hop. | Read how it uses the bridge. Do not copy it. |
+| `cocos/assets/scripts/StarterGame.ts` | The example game: a character on a small island. Tap to hop, or press A on a controller. | Read how it uses the bridge. Do not copy it. |
 | `cocos/build.ps1` | The web build from the command line, and a check of the scripts with no build (`-Check`) | Copy it |
 | `web/` | The Cloudflare Worker, and the kit's shop over the game's page | Copy the folder into your project, beside `assets`; set its names |
 
@@ -89,6 +91,12 @@ Two rules keep this safe:
 The game stops its own clock while the line says `sheet=1`: a player who reads the shop loses nothing. The engine
 hears a key only while its canvas has the focus, so the game takes the focus at its start and after a sheet closes
 (`StarterGame.ts`; `AGENTS.md`, "Before you say that it works").
+
+**A game controller** works, with no engine code. The page reads it with the kit's `listenPad`
+(`web/src/client/pad.ts`), and the game asks the page in `update`: `NanoPage.padDown('South')` for a button and
+`NanoPage.padStick('left')` for a stick. A makes the character hop. Start opens the keys at the top and the game waits,
+the D-pad or the left stick moves along them, A presses one, and B goes back, in the shop and the sign-in too. While a
+sheet is open the game's two questions answer "nothing", so no press acts twice.
 
 **The player's character.** `GAME.character` in `web/src/shared/game.ts` is `"nanoterra"`: the player's body is the
 kit's character, the one that a player has on Nanoterra. The kit builds it in the page (`@nano133/nanoterra/engine/body`)
@@ -160,10 +168,18 @@ Good to know about the build:
   invalid after WaitForGetOffsetInRange". Go by the `WEBBUILD` line. Some faults of a game show only in the browser,
   never in the build: [`LEARNED.md`](LEARNED.md) has the ones that we met.
 
-On macOS, Cocos's manual gives the program as
-`/Applications/CocosCreator/Creator/<version>/CocosCreator.app/Contents/MacOS/CocosCreator` (its example is for
-3.0.0), with the same two parameters. We did not run the build on macOS, and we had no Mac with the editor to check
-that path.
+**On macOS** `build.ps1` does not run. Give the editor the same two parameters yourself:
+
+```sh
+C="<the editor's folder>/CocosCreator.app/Contents/MacOS/CocosCreator"
+P="<this folder>/cocos"
+"$C" --project "$P" --build "configPath=$P/build-web.json;logDest=$P/build.log"; echo "exit $?"
+```
+
+`exit 36` is a good build (14 seconds for the starter's game on an Apple silicon Mac, the first build in a new folder).
+Cocos's manual gives the editor's folder as `/Applications/CocosCreator/Creator/<version>` (its example is for 3.0.0);
+ours is a folder of our own. The editor does not start from a folder under `/private`, which holds the temporary ones
+(`LEARNED.md`).
 
 Then the web side (Node 22.12 or newer; any computer):
 

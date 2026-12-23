@@ -20,6 +20,7 @@ its fix. Read it before a change to the page, the bridge or the build.
 | (Not seen as a fault: a lab run kept it from happening.) A game that remembers its pressed keys keeps a key as pressed when a sheet of the page opens while the key is down. | A sheet takes the focus from the canvas, so the key-up never reaches the engine. | Forget the pressed keys (and a held touch) when the page's line says `sheet=1`. The starter's game remembers no key: it clears its one wish to hop while a sheet is open. |
 | (Not seen as a fault: a lab run kept it from happening.) The Nanoterra character has the wrong size in a game whose character node has a scale. | The height of `NanoBody.make`, and the speeds of `moves`, are in the units of the parent node, before that node's own scale. | Give the height and the speeds in those units: a world number divided by the node's scale (`AGENTS.md`, "The player's character"). A lab run gave 1.45 for a node of scale 1.5 and a world height of 2.175. |
 | (Not seen here: the web side had the fix already.) The keys "Shop" and "Sign in" can show before the game does. | The shop's script is ready before the engine's first frame. | The keys show when the game's half of the bridge is on the page (`whenGameIsThere` sets `<html data-game-there>`; `web/src/client/style.css`). |
+| A controller's hint shows although a rule of the page hides it. | The kit shows a hint with `!important` and the weight of three classes. | A rule that hides one needs `!important` and more weight (`web/src/client/style.css`, `.shop-pad-close`). |
 
 ## The build
 
@@ -38,6 +39,7 @@ its fix. Read it before a change to the page, the bridge or the build.
 | `build.log` shows an error that is not this build's. | The editor adds each build's lines to the end of the file. | Read the log from its end. `cocos/build.ps1` prints this build's result itself. |
 | With the `web` folder inside a Cocos Creator project, `npm run build` and `npm test` stop: "Tsconfig not found … temp/tsconfig.cocos.json". | A Cocos Creator project has a `tsconfig.json` at its top, which extends a file in the editor's `temp` folder. The web side's build looks for the nearest `tsconfig.json` that lists a file; `web/tsconfig.json` lists only the Worker's files, so for the rest it went one folder up. The starter's own layout has no such file above `web`. | `tsconfig: "…"` in `web/vite.config.ts`, `web/vite.admin.config.ts` and `web/vitest.config.ts`: each names the web side's own file. Found in a copy of a project with no `temp` folder. |
 | A plain `tsc -p <project>` prints 150 faults from the `web` folder inside the project. | The project's `tsconfig.json` lists no files, so TypeScript takes every `.ts` file under the project, with the editor's settings. | They are not faults. `cocos/build.ps1 -Check` reads the scripts under `assets` only. |
+| On macOS the editor says "currently in a macOS sandbox environment and cannot start", and a command line build ends with exit code 1 in 7 seconds. | The program was in a folder under `/private` (a temporary folder). | Move `CocosCreator.app` to a folder of your own. |
 
 ## Cloudflare
 
@@ -50,7 +52,8 @@ its fix. Read it before a change to the page, the bridge or the build.
 
 ## Not checked
 
-A real phone, Safari or another WebKit browser, a real payment, and a build on macOS. The checks ran in headless
-Chrome 159 at four screen sizes (phone upright and on its side, iPad, desktop). Also not checked: a build with the
+A real phone, a real controller, Safari itself, and a real payment. The checks ran in headless Chrome 159 at four
+screen sizes (phone upright and on its side, iPad, desktop); the controller's ran with a stand-in, in Chrome and in
+Playwright's WebKit. Also not checked: a build with the
 project open in the editor's window, an editor that Cocos Dashboard installed (ours is an unpacked folder), and a
 sign-in to the admin with a passkey or with a Nanoterra account.

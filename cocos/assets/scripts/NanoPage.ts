@@ -5,6 +5,7 @@
 //   The page to the game: ONE line of state, window.nanoPage.set("body=ff8a3d hat=cap hatcolor=1c6e4f sheet=0").
 //     The newest line wins. A game script hears it at once (NanoPage.onChanged).
 //   The page may also give a body to draw (the kit's character; NanoBody.ts).
+//   The page reads a game controller, with the kit's `listenPad`, and the game asks it (NanoPage.padDown, padStick).
 //   The game to the page: a line too, a name and then words of key=value, as "worn body=ff8a3d hat=cap sheet=0".
 //     Each one arrives in the page as a 'nano-game' window event (NanoPage.tell).
 //
@@ -17,6 +18,12 @@ import { Color } from 'cc';
 
 type Heard = (line: string) => void;
 
+/** The page's controller: the part of the kit's `Pad` that a game needs in play. */
+type PagePad = {
+    down(button: string | readonly string[]): boolean;
+    stick(side: 'left' | 'right'): { readonly x: number; readonly y: number };
+};
+
 /** The page's side of the game, as the kit looks for it on `window`. */
 type PageHooks = {
     set: (state: unknown) => void;
@@ -25,6 +32,8 @@ type PageHooks = {
     body: (bytes: unknown) => boolean;
     pose: (numbers: unknown) => void;
     motion: () => number[];
+    /** Set by the page (web/src/client/main.ts). */
+    pad: PagePad | null;
 };
 
 /** The most bytes of a body, and the most numbers of a pose: 96 bones and 4 frames, 12 numbers each, after the count. */
@@ -51,6 +60,7 @@ const STATE_LIMIT = 255;
 const TOLD_LIMIT = 200;
 
 let line = '';
+let page: PageHooks | null = null;
 const listeners: Heard[] = [];
 let started = false;
 
@@ -79,7 +89,9 @@ function start(): void {
             bodyState.poseCount = numbers.length;
         },
         motion: () => bodyState.motion,
+        pad: null,
     };
+    page = hooks;
     (window as unknown as { nanoPage: PageHooks }).nanoPage = hooks;
     window.dispatchEvent(new Event('nano-page'));
 }
@@ -104,6 +116,21 @@ export const NanoPage = {
     tell(told: string): void {
         if (typeof window === 'undefined') return;
         window.dispatchEvent(new CustomEvent('nano-game', { detail: told.slice(0, TOLD_LIMIT) }));
+    },
+
+    /**
+     * True while the player holds a controller's button. Ask it in `update`. The names are the kit's, by place: 'South' (A, Cross),
+     * 'East' (B, Circle), 'West', 'North', 'LeftShoulder', 'RightTrigger', 'DpadUp' and the others. 'Start' is the page's: it opens
+     * the keys. It is false with no controller, and while a sheet of the page is open; a button that is held when a sheet closes
+     * counts after it goes up. The game needs no check of its own.
+     */
+    padDown(button: string | readonly string[]): boolean {
+        return page?.pad?.down(button) ?? false;
+    },
+
+    /** A controller's stick: x and y from -1 to 1, y is 1 when it points DOWN. 0 with no controller and while a sheet is open. */
+    padStick(side: 'left' | 'right'): { readonly x: number; readonly y: number } {
+        return page?.pad?.stick(side) ?? { x: 0, y: 0 };
     },
 
     /** The word of a key in a line: word("body=ff8a3d hat=cap", "hat") is "cap". None: "". */

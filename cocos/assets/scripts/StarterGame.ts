@@ -1,4 +1,4 @@
-// The example game: one character on a small island. A tap, a click or the space bar makes it hop.
+// The example game: one character on a small island. A tap, a click, the space bar or A on a game controller makes it hop.
 // It is here to show a bought look on a character: the page's line of state gives the body's colour and the hat
 // (NanoPage.onChanged), and the game says back what it shows (the "worn" line). When the page gives a body (the
 // nano133 kit's character: the one a player has on Nanoterra), the game draws that in place of its own (NanoBody.ts).
@@ -49,6 +49,7 @@ export class StarterGame extends Component {
     private hop = 0;
     private hopSpeed = 0;
     private wantsHop = false;
+    private padWas = false;
     private clock = 0;
     private stop: (() => void) | null = null;
     private camera!: Camera;
@@ -204,6 +205,10 @@ export class StarterGame extends Component {
             return;
         }
         this.clock += dt;
+        // A controller's button is a hold: the hop comes when it goes down, once.
+        const pad = NanoPage.padDown('South');
+        if (pad && !this.padWas) this.wantsHop = true;
+        this.padWas = pad;
         if (this.wantsHop && this.hop <= 0) this.hopSpeed = 5.5;
         this.wantsHop = false;
         this.hopSpeed -= 16 * dt;
