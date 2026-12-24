@@ -102,8 +102,8 @@ Give the build's settings as the JSON file (`configPath=`). The same settings as
 (`"platform=web-mobile;debug=false"`) are read as text, and the build warns about them.
 
 The game's page is the engine's own `index.html`, a file of the build. The Worker changes it as it goes out
-(`web/src/worker/game.ts`): the shop's two lines, a nonce on the inline script, and the canvas's inline
-`oncontextmenu` removed. Do not change the page in `web/public/game`: the next `npm run game` writes over it.
+(`web/src/worker/game.ts`): the shop's two lines, a nonce on the inline script, the game's name (`GAME.name` in
+`web/src/shared/game.ts`) as the title, and the canvas's inline `oncontextmenu` removed. Do not change the page in `web/public/game`: the next `npm run game` writes over it.
 
 A game that has no computer with Cocos Creator can still change the web side: `npm run game -- --from <folder>`
 takes a build from another folder.

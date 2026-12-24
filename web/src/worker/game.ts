@@ -5,14 +5,16 @@
 // Cloudflare would answer those files by itself, but two things need the Worker, so the Worker runs first for
 // every address under /game (wrangler.jsonc, "run_worker_first") and answers "not found" there:
 //
-//   - The page gets two lines as it goes out (the shop's stylesheet and script) and a nonce on its own inline
-//     block (the one that starts the engine), so the policy can stay strict. A new shop needs no new game build.
+//   - The page gets two lines as it goes out (the shop's stylesheet and script), a nonce on its own inline
+//     block (the one that starts the engine), so the policy can stay strict, and the game's name as its title.
+//     A new shop needs no new game build.
 //   - Every file gets its type by the Worker's own list, and "ask again" as its cache rule: the build's file names
 //     have no hash in them (build-web.json, "md5Cache": false), so a new build must reach a player at once.
 //
 // So the game's page is "/", and its files are "/index.js", "/src/...", "/cocos-js/...", "/assets/...", as the page
 // itself names them.
 
+import { GAME } from "../shared/game";
 import { securityHeaders } from "../shared/security";
 import type { Env } from "./env";
 
@@ -85,6 +87,8 @@ async function page(req: Request, env: Env): Promise<Response> {
     // must refuse). The shop's script does the same thing with a listener (src/client/main.ts).
     .on("canvas[oncontextmenu]", { element: (e) => void e.removeAttribute("oncontextmenu") })
     .on("head", { element: (e) => void e.append(SHOP_TAGS, { html: true }) })
+    // The engine names its page after the Cocos project. The tab, "Add to Home Screen" and a shared link read the title.
+    .on("title", { element: (e) => void e.setInnerContent(GAME.name) })
     .transform(new Response(file.body, { headers }));
   return req.method === "HEAD" ? new Response(null, { status: 200, headers: out.headers }) : out;
 }
