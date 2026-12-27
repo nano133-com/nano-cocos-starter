@@ -181,7 +181,7 @@ Cocos's manual gives the editor's folder as `/Applications/CocosCreator/Creator/
 ours is a folder of our own. The editor does not start from a folder under `/private`, which holds the temporary ones
 (`LEARNED.md`).
 
-Then the web side (Node 22.12 or newer; any computer):
+Then the web side (Node 22.19 or newer; any computer):
 
 ```sh
 cd web
@@ -198,6 +198,18 @@ admin.
 
 A build made with the free licence shows the Cocos splash screen before the game. Its removal is a form at Cocos.
 We did not ask: the starter keeps the splash screen.
+
+## An older copy of this starter
+
+A game made from an older copy of this starter does not get new tool versions by itself. Vite 8.3.0 to 8.3.6 has a
+critical fault in its development server ([GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)). In `web/`, run this line, then
+`npm run check`, then deploy:
+
+```sh
+npm install -D --save-exact vite@8.3.8 wrangler@4.177.0 miniflare@5.20261217.1 @cloudflare/workers-types@5.20261217.1
+```
+
+Wrangler 4.177.0 needs Node 22.19 or newer.
 
 ## Licence
 
