@@ -356,6 +356,9 @@ frame the script moves every vertex of the body by its two bones, on the process
 - **No seed, no secret words, no private key**, in any file or any chat. The game needs none. The two values named
   `seed` in `web/test/scheme.test.ts` are not one: they are the fixed test vectors of the passkey scheme, the same in
   the public starter (`web/README.md`, "Put it online").
+- **The Nanoterra secret.** "Connect my game" keeps it in D1 (`meta`, row `nanoterra-pair`); set by hand it is a Cloudflare
+  secret. Never print, show or copy it, and never log `env` after `withNanoterraPair`. That call comes before anything
+  reads the two settings (`web/src/worker/index.ts`): keep it so.
 - **The money, sign-in, wallet-key and saved-data tests** ("Tests", below). Never delete or weaken one to make a change
   pass.
 - **`"flags": { "SUPPORT_JIT": false }`** in `cocos/settings/v2/packages/engine.json`, and `polyfills` off in
