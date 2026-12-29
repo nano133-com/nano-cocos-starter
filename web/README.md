@@ -84,10 +84,10 @@ On Windows the server listens on `127.0.0.1` only (IPv4), so a program that forw
 `127.0.0.1`, not `localhost`. In a browser on the same computer both addresses open the game.
 
 `npm run up` runs `npm run dev` (the build of the shop and the admin, the local database's tables, the Worker) as a
-process of its own: it still runs after the command window, or the AI helper, that started it ends. It stops this
-game's older server first, so there is one server and it has the newest build. Its output is in
-`.wrangler/dev-server.log`. `npm run down -- --port 8787` stops a server that another window started. `npm run dev`
-alone still works: it runs in the window, and it ends with it.
+process of its own: it still runs after the command window, or the AI helper, that started it ends. It stops this game's
+older server first, so there is one server and it has the newest build. Its output is in `.wrangler/dev-server.log`.
+`npm run down -- --port 8787` stops the server on that port, also one that another window started. Use it only when that
+server is this game's. `npm run dev` alone still works: it runs in the window, and it ends with it.
 
 **After `npm run game`, `npm run build` or `npm run check`, start the server again (`npm run up`).** The server gives
 the files of `dist/client`, which only a build writes. A second server of one game gets the next port (8788) and
@@ -163,7 +163,7 @@ Nanoterra character is not in this line: the page gives that body to the game by
   (`#shop-ui .shop-key[aria-haspopup]`). The third, "Sign out" (`.shop-key-wide`), is in the menu that the Sign in key
   opens for a signed-in player. A selector by place is a trap: `.shop-key:nth-of-type(2)` is the Sign in key.
 - The kit's sheets have the kit's own classes (`n133s-...`): read them from the page, they are not this folder's. In
-  the kit's 0.31: a look's key (Wear or Buy) is `.n133s-look:nth-child(n) .n133s-btn`, the offer's second Buy is
+  the kit's 0.41: a look's key (Wear or Buy) is `.n133s-look:nth-child(n) .n133s-btn`, the offer's second Buy is
   `.n133s-offer-key`, and a sheet's close key is `.n133s-close`. The page has one close key for each sheet: take the
   one that shows. The shop's sheet is a `<dialog>`, open while it shows (`dialog.n133s-sheet[open] .n133s-close`);
   the sign-in sheet is hidden while it is closed (`.n133-signin:not([hidden]) .n133s-close`).
